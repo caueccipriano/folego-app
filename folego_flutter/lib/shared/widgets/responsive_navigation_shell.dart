@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/layout/app_breakpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_color_tokens.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_radii.dart';
 import '../../core/theme/app_typography.dart';
@@ -19,12 +20,14 @@ class ResponsiveNavigationShell extends StatelessWidget {
     required this.pages,
     this.onOpenTools,
     this.lazyMount = false,
+    this.manualMenu,
   }) : assert(pages.length == 5);
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final List<Widget> pages;
   final VoidCallback? onOpenTools;
+  final List<ManualFinanceNavAction>? manualMenu;
 
   /// When enabled, unvisited destinations are not mounted until first opened.
   /// A visited page stays mounted, keeping form and scroll state.
@@ -47,7 +50,12 @@ class ResponsiveNavigationShell extends StatelessWidget {
       extendBody: false,
       body: Row(
         children: [
-          if (desktop)
+          if (desktop && manualMenu != null)
+            _ManualFinanceSidebar(
+              items: manualMenu!,
+              compact: layout == AppLayoutSize.expanded,
+            ),
+          if (desktop && manualMenu == null)
             DesktopNavigationSidebar(
               selectedIndex: selectedIndex,
               onDestinationSelected: onDestinationSelected,
@@ -73,12 +81,12 @@ class ResponsiveNavigationShell extends StatelessWidget {
                 selectedIndex: selectedIndex,
                 onDestinationSelected: onDestinationSelected,
                 onOpenTools: onOpenTools,
+                manualLabels: manualMenu != null,
               ),
             ),
     );
   }
 }
-
 
 class _VisitedPageStack extends StatefulWidget {
   const _VisitedPageStack({
@@ -305,4 +313,136 @@ class _DesktopNavItem {
 
   final IconData icon;
   final String label;
+}
+
+/// The manual finance menu gives every everyday money tool a direct destination.
+/// Pages and actions still use the existing authenticated Fôlego feature screens.
+class ManualFinanceNavAction {
+  const ManualFinanceNavAction(
+    this.label,
+    this.icon,
+    this.onTap, {
+    this.selected = false,
+    this.sectionStart = false,
+  });
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool selected;
+  final bool sectionStart;
+}
+
+class _ManualFinanceSidebar extends StatelessWidget {
+  const _ManualFinanceSidebar({required this.items, required this.compact});
+  final List<ManualFinanceNavAction> items;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = FolegoColorTokens.of(context);
+    return SizedBox(
+      width: compact ? 218 : 252,
+      child: SafeArea(
+        right: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+          child: Material(
+            key: const ValueKey('desktop-sidebar'),
+            color: color.superficie,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: color.borda),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 16, 18),
+                  child: Text(
+                    'fôlego',
+                    style: AppTypography.display(
+                      context,
+                      fontSize: 26,
+                      color: color.textoPrincipal,
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
+                    children: [
+                      for (final item in items) ...[
+                        if (item.sectionStart)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 9),
+                            child: Divider(height: 1),
+                          ),
+                        Semantics(
+                          button: true,
+                          selected: item.selected,
+                          label: item.label,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: item.onTap,
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              decoration: BoxDecoration(
+                                color: item.selected
+                                    ? color.marca.withValues(alpha: .11)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    item.icon,
+                                    size: 21,
+                                    color: item.selected
+                                        ? color.marca
+                                        : color.textoSecundario,
+                                  ),
+                                  const SizedBox(width: 11),
+                                  Expanded(
+                                    child: Text(
+                                      item.label,
+                                      style: TextStyle(
+                                        color: color.textoPrincipal,
+                                        fontSize: 14,
+                                        fontWeight: item.selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+                  child: Text(
+                    'controle manual',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: color.textoSecundario,
+                      letterSpacing: .4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

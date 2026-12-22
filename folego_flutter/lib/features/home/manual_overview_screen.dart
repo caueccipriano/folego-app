@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -59,6 +60,20 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
         space: widget.space,
         repository: widget.repository,
         initialType: type,
+      ),
+    );
+    if (mounted && saved == true) _refresh();
+  }
+
+  Future<void> _transfer() async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (_) => _ManualTransferSheet(
+        space: widget.space,
+        repository: widget.repository,
       ),
     );
     if (mounted && saved == true) _refresh();
@@ -155,6 +170,7 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
         onMove: _move,
         onRefresh: _refresh,
         onRegister: _register,
+        onTransfer: _transfer,
         onTransactions: _transactions,
         onReports: _reports,
         onAgenda: _agenda,
@@ -178,6 +194,7 @@ class _OverviewData extends StatefulWidget {
     required this.onMove,
     required this.onRefresh,
     required this.onRegister,
+    required this.onTransfer,
     required this.onTransactions,
     required this.onReports,
     required this.onAgenda,
@@ -191,6 +208,7 @@ class _OverviewData extends StatefulWidget {
   final ValueChanged<int> onMove;
   final VoidCallback onRefresh;
   final ValueChanged<String> onRegister;
+  final VoidCallback onTransfer;
   final _TransactionOpener onTransactions;
   final VoidCallback onReports,
       onAgenda,
@@ -751,6 +769,18 @@ class _OverviewDataState extends State<_OverviewData> {
                               label: const Text('Nova receita'),
                             ),
                             TextButton.icon(
+                              onPressed: widget.onTransfer,
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                              ),
+                              icon: const Icon(Icons.swap_horiz_rounded),
+                              label: const Text('Transferência'),
+                            ),
+                            TextButton.icon(
                               style: TextButton.styleFrom(
                                 minimumSize: const Size(0, 44),
                                 padding: const EdgeInsets.symmetric(
@@ -842,4 +872,209 @@ class _OverviewDataState extends State<_OverviewData> {
       ),
     );
   }
+}
+
+class _ManualTransferSheet extends StatefulWidget {
+  const _ManualTransferSheet({required this.space, required this.repository});
+  final FinancialSpace space;
+  final FolegoRepository repository;
+  @override
+  State<_ManualTransferSheet> createState() => _ManualTransferSheetState();
+}
+
+class _ManualTransferSheetState extends State<_ManualTransferSheet> {
+  final _amount = TextEditingController();
+  final _description = TextEditingController();
+  late Future<WalletOverview> _wallet;
+  String? _from, _to, _error;
+  DateTime _date = DateTime.now();
+  bool _saving = false;
+  // A retry after an unknown network result must not duplicate the transfer.
+  final _id =
+      'folego-transfer-${List.generate(16, (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
+
+  @override
+  void initState() {
+    super.initState();
+    _wallet = widget.repository.getWalletOverview(spaceId: widget.space.id);
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final amount = Formatters.parseMoney(_amount.text);
+    if (_from == null ||
+        _to == null ||
+        _from == _to ||
+        !amount.isFinite ||
+        amount <= 0) {
+      setState(
+        () => _error = 'Escolha contas diferentes e informe um valor positivo.',
+      );
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.registerTransfer(
+        spaceId: widget.space.id,
+        fromAccountId: _from!,
+        toAccountId: _to!,
+        amount: amount,
+        description: _description.text.trim().isEmpty
+            ? 'Transferência entre contas'
+            : _description.text.trim(),
+        occurredAt: _date,
+        externalId: _id,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _error =
+              'Não foi possível confirmar. Confira seus lançamentos ou tente novamente.';
+        });
+    }
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      20,
+      20,
+      MediaQuery.viewInsetsOf(context).bottom + 20,
+    ),
+    child: SingleChildScrollView(
+      child: FutureBuilder<WalletOverview>(
+        future: _wallet,
+        builder: (context, snapshot) {
+          if (snapshot.hasError)
+            return TextButton(
+              onPressed: () => setState(
+                () => _wallet = widget.repository.getWalletOverview(
+                  spaceId: widget.space.id,
+                ),
+              ),
+              child: const Text('Contas indisponíveis. Tentar de novo'),
+            );
+          if (!snapshot.hasData)
+            return const SizedBox(
+              height: 90,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          final accounts = snapshot.data!.paymentAccounts;
+          if (accounts.length < 2)
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Cadastre pelo menos duas contas para fazer uma transferência.',
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Fechar'),
+                ),
+              ],
+            );
+          List<DropdownMenuItem<String>> choices(String? other) => [
+            for (final account in accounts)
+              if (account.id != other)
+                DropdownMenuItem(
+                  value: account.id,
+                  child: Text(account.name, overflow: TextOverflow.ellipsis),
+                ),
+          ];
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Nova transferência',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 5),
+              const Text(
+                'Movimente dinheiro entre suas contas, sem gerar receita ou despesa.',
+              ),
+              const SizedBox(height: 18),
+              DropdownButtonFormField<String>(
+                initialValue: _from,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'De qual conta?'),
+                items: choices(_to),
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _from = value),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _to,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Para qual conta?',
+                ),
+                items: choices(_from),
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _to = value),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _amount,
+                enabled: !_saving,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(labelText: 'Valor (R\$)'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _description,
+                enabled: !_saving,
+                decoration: const InputDecoration(
+                  labelText: 'Descrição (opcional)',
+                ),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: Text(Formatters.fullDate.format(_date)),
+                onPressed: _saving
+                    ? null
+                    : () async {
+                        final selected = await showDatePicker(
+                          context: context,
+                          initialDate: _date,
+                          firstDate: DateTime(1990),
+                          lastDate: DateTime.now(),
+                        );
+                        if (selected != null && mounted)
+                          setState(() => _date = selected);
+                      },
+              ),
+              if (_error != null)
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(_saving ? 'Salvando…' : 'Salvar transferência'),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
