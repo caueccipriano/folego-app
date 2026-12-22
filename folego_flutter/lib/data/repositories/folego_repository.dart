@@ -257,6 +257,8 @@ class FolegoRepository {
     final response = await _client
         .from('financial_spaces')
         .select('id,name')
+        // Archived spaces retain history but never become the active ledger.
+        .not('name', 'like', 'Arquivo Fôlego — %')
         .order('created_at')
         .limit(1);
 
