@@ -167,10 +167,8 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
   }
 }
 
-typedef _TransactionOpener = Future<void> Function({
-  Set<String>? types,
-  String? category,
-});
+typedef _TransactionOpener =
+    Future<void> Function({Set<String>? types, String? category});
 
 class _OverviewData extends StatefulWidget {
   const _OverviewData({
@@ -253,8 +251,9 @@ class _OverviewDataState extends State<_OverviewData> {
                 Expanded(
                   child: Text(
                     title,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (action != null)
@@ -380,6 +379,7 @@ class _OverviewDataState extends State<_OverviewData> {
                           color: t.marcaHeroSobre.withValues(alpha: .25),
                         )
                       : Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             if (money.realIncome != 0)
                               Expanded(
@@ -727,31 +727,73 @@ class _OverviewDataState extends State<_OverviewData> {
                           runSpacing: 8,
                           children: [
                             FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                              ),
                               onPressed: () => widget.onRegister('expense'),
                               icon: const Icon(Icons.add),
                               label: const Text('Nova despesa'),
                             ),
                             OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                              ),
                               onPressed: () => widget.onRegister('income'),
                               icon: const Icon(Icons.add),
                               label: const Text('Nova receita'),
                             ),
-                            OutlinedButton.icon(
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                              ),
                               onPressed: widget.onReports,
                               icon: const Icon(Icons.bar_chart_rounded),
                               label: const Text('Relatórios'),
                             ),
-                            OutlinedButton.icon(
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                              ),
                               onPressed: widget.widget.onOpenLimits,
                               icon: const Icon(Icons.tune),
                               label: const Text('Limites'),
                             ),
-                            OutlinedButton.icon(
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                              ),
                               onPressed: widget.onManageCategories,
                               icon: const Icon(Icons.category_outlined),
                               label: const Text('Categorias'),
                             ),
-                            OutlinedButton.icon(
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                              ),
                               onPressed: widget.onImport,
                               icon: const Icon(Icons.file_upload_outlined),
                               label: const Text('Importar extrato'),
