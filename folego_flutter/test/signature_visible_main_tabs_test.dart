@@ -95,7 +95,7 @@ void main() {
     expect(transactions, contains('statement-import-entry'));
     expect(transactions, contains('onPressed: widget.onImportRequested'));
     expect(transactions, contains('transaction-classification-inbox'));
-    expect(transactions, contains('onPressed: widget.onClassificationRequested'));
+    expect(transactions, matches(RegExp(r'onPressed:\s*widget\.onClassificationRequested')));
     expect(transactions, contains('_tabController'));
     expect(plan, contains('_changeMonth('));
     expect(plan, contains('_PlanModeToggle('));
