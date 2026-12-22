@@ -390,7 +390,7 @@ class _ManualFinanceSidebar extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: item.selected
                                     ? color.marca.withValues(alpha: .11)
-                                    : Colors.transparent,
+                                    : AppColors.transparent,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               padding: const EdgeInsets.symmetric(
