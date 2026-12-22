@@ -143,7 +143,9 @@ void main() {
     final wallet = File('lib/features/wallet/wallet_screen.dart').readAsStringSync();
     final profile = File('lib/features/profile/profile_screen_v2.dart').readAsStringSync();
 
-    expect(shell, contains('HomeScreen('));
+    expect(shell, contains('ManualOverviewScreen('));
+    final overview = File('lib/features/home/manual_overview_screen.dart').readAsStringSync();
+    expect(overview, contains('HomeScreen('));
     expect(shell, contains('TransactionsScreen('));
     expect(shell, contains('PlanScreen('));
     expect(shell, contains('WalletScreen('));

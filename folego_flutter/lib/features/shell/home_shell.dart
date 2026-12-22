@@ -16,7 +16,7 @@ import '../../data/models/financial_space.dart';
 import '../../data/repositories/folego_repository.dart';
 import '../../data/repositories/folego_repository_notifications.dart';
 import '../../shared/widgets/responsive_navigation_shell.dart';
-import '../home/home_screen.dart';
+import '../home/manual_overview_screen.dart';
 import 'more_tools_sheet.dart';
 import 'financial_ai_screen.dart';
 import '../goals/goals_screen.dart';
@@ -254,7 +254,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       builder: (context, hidden, child) {
         final pushRoute = Uri.base.queryParameters['push_route'];
         final pages = [
-          HomeScreen(space: widget.space, repository: widget.repository),
+          ManualOverviewScreen(
+            space: widget.space,
+            repository: widget.repository,
+            onOpenWallet: _openWalletSection,
+            onOpenLimits: () => unawaited(_openFlexibleBudget()),
+          ),
           TransactionsScreen(
             repository: widget.repository,
             space: widget.space,
