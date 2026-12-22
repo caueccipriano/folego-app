@@ -29,7 +29,7 @@ class LiquidGlassNavigationBar extends StatelessWidget {
     final items = <_NavItem>[
       _NavItem(icon: AppIcons.home, label: manualLabels ? 'início' : 'hoje'),
       _NavItem(icon: AppIcons.transactions, label: manualLabels ? 'lançamentos' : 'movimentos'),
-      _NavItem(icon: AppIcons.plan, label: manualLabels ? 'planejar' : 'futuro'),
+      _NavItem(icon: AppIcons.plan, label: manualLabels ? 'agenda' : 'futuro'),
     ];
 
     final tokens = FolegoColorTokens.of(context);

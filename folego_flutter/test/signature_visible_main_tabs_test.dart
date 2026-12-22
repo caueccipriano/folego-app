@@ -63,7 +63,7 @@ void main() {
     final shell = File('lib/features/shell/home_shell.dart').readAsStringSync();
     for (final route in [
       'TransactionsScreen(',
-      'PlanScreen(',
+      'UpcomingEventsScreen(',
       'WalletScreen(',
       'ProfileScreen(',
     ]) {

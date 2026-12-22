@@ -46,11 +46,13 @@ class ProfileScreen extends StatefulWidget {
     required this.client,
     required this.repository,
     required this.spaceId,
+    this.manualOnly = false,
   });
 
   final SupabaseClient client;
   final FolegoRepository repository;
   final String spaceId;
+  final bool manualOnly;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -659,7 +661,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           error: _identityError,
           onRetry: _loadIdentity,
         ),
-        if (_isLifetimePremium) ...[
+        if (_isLifetimePremium && !widget.manualOnly) ...[
           const SizedBox(height: 10),
           Container(
             key: const ValueKey('profile-lifetime-premium-notice'),
@@ -726,7 +728,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               enabled: !_accountActionRunning && !_deletingAccount,
               onTap: _changePassword,
             ),
-            _SettingsRow(
+            if (!widget.manualOnly) _SettingsRow(
               icon: AppIcons.categoryUnclassified,
               title: 'organização',
               subtitle: 'categorias e marcadores em um só lugar',
@@ -738,14 +740,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               subtitle: 'entenda gastos, faturas, parcelas e importações',
               onTap: _openHelpCenter,
             ),
-            _SettingsRow(
+            if (!widget.manualOnly) _SettingsRow(
               icon: Icons.forum_outlined,
               title: 'enviar sugestão',
               subtitle:
                   'ajude a melhorar o Fôlego sem compartilhar seus saldos',
               onTap: _openFolegoFeedback,
             ),
-            if (_isFolegoAdmin)
+            if (_isFolegoAdmin && !widget.manualOnly)
               _SettingsRow(
                 icon: Icons.admin_panel_settings_outlined,
                 title: 'painel administrativo',
@@ -760,7 +762,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _preferencesSection() => _ProfileSection(
     title: 'preferências',
-    subtitle: 'aparência, notificações e automações',
+    subtitle: widget.manualOnly ? 'aparência e notificações' : 'aparência, notificações e automações',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -778,7 +780,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               subtitle: 'faturas, dívidas, recorrências, assinaturas e entradas previstas',
               onTap: _openNotificationSettings,
             ),
-            _SettingsRow(
+            if (!widget.manualOnly) _SettingsRow(
               icon: AppIcons.recurring,
               title: 'automações',
               subtitle: 'quando algo parecido aparecer, sugerir ou preparar a classificação',
@@ -837,7 +839,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         _SettingsCard(
           children: [
-            _SettingsRow(
+            if (!widget.manualOnly) _SettingsRow(
               icon: Icons.fact_check_outlined,
               title: 'revisar lançamentos',
               subtitle: 'conferir categorias e pendências dos seus gastos',
@@ -867,7 +869,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        SheetSyncStatusCard(
+        if (!widget.manualOnly) SheetSyncStatusCard(
           key: ValueKey('sheet-sync-${widget.spaceId}'),
           spaceId: widget.spaceId,
           loadStatus: widget.repository.getSheetSyncStatus,

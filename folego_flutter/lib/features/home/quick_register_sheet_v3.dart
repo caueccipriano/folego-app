@@ -16,6 +16,7 @@ import '../../core/theme/reflection_visuals.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/account_item.dart';
 import '../../data/models/category_item.dart';
+import '../../data/models/category_tag.dart';
 import '../../data/models/credit_card_item.dart';
 import '../../data/models/financial_space.dart';
 import '../../data/models/transaction_item.dart';
@@ -46,6 +47,7 @@ class QuickRegisterSheet extends StatefulWidget {
     required this.repository,
     this.initialType = 'expense',
     this.loadCatalog,
+    this.manualOnly = false,
   }) : assert(
          initialType == 'expense' || initialType == 'income',
          'initialType deve ser expense ou income',
@@ -54,6 +56,7 @@ class QuickRegisterSheet extends StatefulWidget {
   final FinancialSpace space;
   final FolegoRepository repository;
   final String initialType;
+  final bool manualOnly;
 
   /// Isolated UI validation; production uses the repository and guarded APIs.
   final Future<QuickRegisterCatalog> Function()? loadCatalog;
@@ -93,6 +96,8 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
   bool _monthlyLastDay = false;
   bool _monthlyScheduleCustomized = false;
 
+  Future<List<CategoryTag>>? _manualTags;
+  final Set<String> _selectedTags = {};
   bool _loading = true;
   bool _saving = false;
   bool _showMore = false;
@@ -101,10 +106,10 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
 
   bool get _isExpense => widget.initialType == 'expense';
   bool get _isRecurring => _repeat != 'once';
-  bool get _canReflect => _isExpense && !_isRecurring;
+  bool get _canReflect => !widget.manualOnly && _isExpense && !_isRecurring;
 
   SmartCategorySuggestion? get _suggestedCategory {
-    if (_categoryId != null || _description.text.trim().isEmpty) return null;
+    if (widget.manualOnly || _categoryId != null || _description.text.trim().isEmpty) return null;
     return suggestSmartCategory(
       description: _description.text,
       eventType: widget.initialType,
@@ -134,7 +139,7 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
     _bindCategoryRealtime();
     _bindInstrumentRealtime();
     _load();
-    unawaited(_loadSuggestions());
+    if (!widget.manualOnly) unawaited(_loadSuggestions());
   }
 
   @override
@@ -619,11 +624,24 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
     });
 
     var reflectionFailed = false;
+    var tagsFailed = false;
     try {
       if (_isRecurring) {
-        await _registerRecurring(amount, description);
+        final recurringId = await _registerRecurring(amount, description);
+        if (widget.manualOnly && _selectedTags.isNotEmpty) {
+          try {
+            await widget.repository.setRecurringAnnotations(spaceId: widget.space.id,
+              itemId: recurringId, tagIds: _selectedTags.toList());
+          } catch (_) { tagsFailed = true; }
+        }
       } else {
         final eventId = await _registerOnce(amount, description);
+        if (widget.manualOnly && _selectedTags.isNotEmpty && eventId != null) {
+          try {
+            await widget.repository.setEventAnnotations(spaceId: widget.space.id,
+              eventId: eventId, tagIds: _selectedTags.toList());
+          } catch (_) { tagsFailed = true; }
+        }
         if (_canReflect && _reflectionType != null && eventId != null) {
           try {
             await widget.repository.upsertReflection(
@@ -639,6 +657,10 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
       }
 
       if (!mounted) return;
+      if (tagsFailed) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:
+          Text('O lançamento foi salvo, mas as tags não foram registradas.')));
+      }
       if (reflectionFailed) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -703,7 +725,7 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
     }
   }
 
-  Future<void> _registerRecurring(num amount, String description) async {
+  Future<String> _registerRecurring(num amount, String description) async {
     if (_isExpense && !_expensePayment.supportsRecurring) {
       throw StateError(
         'Recorrência não disponível para este meio de pagamento.',
@@ -725,7 +747,7 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
         ? (_monthlyDays.toList()..sort())
         : null;
 
-    await widget.repository.createRecurringItem(
+    return widget.repository.createRecurringItem(
       spaceId: widget.space.id,
       name: description,
       itemType: widget.initialType,
@@ -823,7 +845,7 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
 
                         ],
 
-                        if (_suggestions.isNotEmpty &&
+                        if (!widget.manualOnly && _suggestions.isNotEmpty &&
                             _description.text.trim().isEmpty) ...[
 
                           const SizedBox(height: 10),
@@ -837,6 +859,7 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
                         ],
                         const SizedBox(height: 12),
                         _categoryField(brightness),
+                        if (widget.manualOnly) _tagPicker(),
                         const SizedBox(height: 14),
                         _paymentSection(brightness),
                         const SizedBox(height: 10),
@@ -1112,7 +1135,7 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
               'cartão',
               AppIcons.creditCard,
             ),
-            _paymentChip(
+            if (!widget.manualOnly) _paymentChip(
               QuickExpensePaymentType.benefit,
               'benefício',
               AppIcons.benefit,
@@ -1267,7 +1290,7 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
       textInputAction: TextInputAction.next,
       onSubmitted: (_) => _amountFocusNode.requestFocus(),
       onChanged: (value) {
-        final draft = _amount.text.trim().isEmpty
+        final draft = !widget.manualOnly && _amount.text.trim().isEmpty
             ? QuickCaptureDraft.parse(value)
             : null;
         if (draft != null) {
@@ -1285,12 +1308,35 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
         });
       },
       textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(
-        labelText: 'o que foi?',
-        hintText: 'ex.: Uber 27,90 ou 27,90 Uber',
+      decoration: InputDecoration(
+        labelText: widget.manualOnly ? 'Descrição' : 'o que foi?',
+        hintText: widget.manualOnly ? 'Ex.: Supermercado' : 'ex.: Uber 27,90 ou 27,90 Uber',
       ),
     );
   }
+
+  Widget _tagPicker() => FutureBuilder<List<CategoryTag>>(
+    future: _manualTags ??= widget.repository.listCategoryTags(widget.space.id),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return TextButton(onPressed: () => setState(() {
+        _manualTags = widget.repository.listCategoryTags(widget.space.id);
+      }), child: const Text('Não carregou as tags. Tentar novamente'));
+      final tags = snapshot.data?.where((tag) => tag.type == 'tag').toList() ?? [];
+      if (tags.isEmpty) return const SizedBox.shrink();
+      return Padding(padding: const EdgeInsets.only(top: 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Tags', style: Theme.of(context).textTheme.labelLarge),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final tag in tags)
+              FilterChip(label: Text(tag.name), selected: _selectedTags.contains(tag.id),
+              onSelected: _saving ? null : (selected) => setState(() {
+                if (selected) { _selectedTags.add(tag.id); } else { _selectedTags.remove(tag.id); }
+              })),
+          ]),
+        ]),
+      );
+    },
+  );
 
   Widget _moreDetailsToggle(Brightness brightness) {
     return TextButton.icon(

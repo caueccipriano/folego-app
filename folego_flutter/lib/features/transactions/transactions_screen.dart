@@ -25,12 +25,14 @@ class TransactionsScreen extends StatefulWidget {
     this.space,
     this.initialFilters,
     this.initialPushRoute,
+    this.manualOnly = false,
   });
 
   final FolegoRepository repository;
   final FinancialSpace? space;
   final TransactionFilters? initialFilters;
   final String? initialPushRoute;
+  final bool manualOnly;
 
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
@@ -143,7 +145,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   void _openClassificationFromPushIfNeeded() {
     if (_openedPushClassification || !mounted) return;
     final route = widget.initialPushRoute ?? Uri.base.queryParameters['push_route'];
-    if (route != '/transactions/classification') return;
+    if (widget.manualOnly || route != '/transactions/classification') return;
 
     _openedPushClassification = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -280,10 +282,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       space: widget.space,
       initialFilters: widget.initialFilters,
       initialPushRoute: widget.initialPushRoute,
+      manualOnly: widget.manualOnly,
       onImportRequested: _openImport,
-      onClassificationRequested: _openClassificationInbox,
-      onSpendingBehaviorRequested: _openExpenseBehaviors,
-      onReviewHubRequested: _openReviewHub,
+      onClassificationRequested: widget.manualOnly ? null : _openClassificationInbox,
+      onSpendingBehaviorRequested: widget.manualOnly ? null : _openExpenseBehaviors,
+      onReviewHubRequested: widget.manualOnly ? null : _openReviewHub,
       pendingClassificationCount: _pending.length,
       pendingClassificationLoading: _loadingPending,
       pendingClassificationUnavailable: _pendingUnavailable,

@@ -15,38 +15,66 @@ class _FakeRepository implements FolegoRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-MonthlyMoneySummary _month(DateTime date) =>
-    MonthlyMoneySummary.fromJson({
-      'period_month':
-          '${date.year.toString().padLeft(4, '0')}-'
-          '${date.month.toString().padLeft(2, '0')}-01',
-      'income_amount': date.month * 100.0,
-      'spending_net': date.month * 50.0,
-      'competence_net': date.month * 60.0,
-    });
+MonthlyMoneySummary _month(DateTime date) => MonthlyMoneySummary.fromJson({
+  'period_month':
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-01',
+  'income_amount': date.month * 100.0,
+  'spending_net': date.month * 50.0,
+  'competence_net': date.month * 60.0,
+});
 
-BudgetOverviewItem _category(String id, String name, double amount,
-    {String? parent}) =>
-    BudgetOverviewItem.fromJson({
-      'category_id': id,
-      'category_name': name,
-      'parent_id': parent,
-      'actual_amount': amount,
-      'planned_amount': 500,
-      'remaining_amount': 500 - amount,
-      'usage_ratio': amount / 500,
-      'status': 'ok',
-    });
+BudgetOverviewItem _category(
+  String id,
+  String name,
+  double amount, {
+  String? parent,
+}) => BudgetOverviewItem.fromJson({
+  'category_id': id,
+  'category_name': name,
+  'parent_id': parent,
+  'actual_amount': amount,
+  'planned_amount': 500,
+  'remaining_amount': 500 - amount,
+  'usage_ratio': amount / 500,
+  'status': 'ok',
+});
 
 void main() {
+  testWidgets('manual report includes the current open month', (tester) async {
+    final loaded = <DateTime>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FinancialAnalyticsScreen(
+          repository: const _FakeRepository(),
+          spaceId: 'manual',
+          referenceDate: DateTime(2026, 12, 22),
+          includeCurrentMonth: true,
+          monthLoader: (month) async {
+            loaded.add(month);
+            return _month(month);
+          },
+          categoryLoader: (_) async => [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(loaded.last, DateTime(2026, 12));
+    expect(find.text('Relatórios'), findsOneWidget);
+    expect(find.text('mês selecionado · dez/26'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('closed months are ordered, including cross-year boundaries', () {
     final months = recentClosedMonths(DateTime(2026, 1, 5));
     expect(months.first, DateTime(2025, 7));
     expect(months.last, DateTime(2025, 12));
     expect(months.length, 6);
     expect(analyticsMonthLabel(months.last), 'dez/25');
-    expect(() => recentClosedMonths(DateTime(2026, 1), count: 0),
-        throwsRangeError);
+    expect(
+      () => recentClosedMonths(DateTime(2026, 1), count: 0),
+      throwsRangeError,
+    );
   });
 
   test('incomes and purchase-date spending are separate from competence', () {
@@ -77,15 +105,21 @@ void main() {
     final child = _category('market', 'Mercado', 350, parent: 'food');
     final transport = _category('transport', 'Transporte', 300);
     final ordered = FinancialAnalyticsSeries.parentCategories([
-      child, transport, parent,
+      child,
+      transport,
+      parent,
     ]);
     expect(ordered.map((c) => c.categoryId), ['food', 'transport']);
-    expect(FinancialAnalyticsSeries.parentTotal([child, transport, parent]), 800);
+    expect(
+      FinancialAnalyticsSeries.parentTotal([child, transport, parent]),
+      800,
+    );
   });
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('interactive chart selects complete months on iPhone $width',
-        (tester) async {
+    testWidgets('interactive chart selects complete months on iPhone $width', (
+      tester,
+    ) async {
       FinancialPrivacy.hidden.value = false;
       addTearDown(() => FinancialPrivacy.hidden.value = false);
       tester.view.physicalSize = Size(width, 844);
@@ -93,22 +127,24 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final captured = <DateTime>[];
-      await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light(),
-        home: FinancialAnalyticsScreen(
-          repository: const _FakeRepository(),
-          spaceId: 'analytics-demo',
-          referenceDate: DateTime(2026, 11, 5),
-          monthLoader: (month) async {
-            captured.add(month);
-            return _month(month);
-          },
-          categoryLoader: (month) async => [
-            _category('food', 'Alimentação', 200),
-            _category('transport', 'Transporte', 100),
-          ],
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: FinancialAnalyticsScreen(
+            repository: const _FakeRepository(),
+            spaceId: 'analytics-demo',
+            referenceDate: DateTime(2026, 11, 5),
+            monthLoader: (month) async {
+              captured.add(month);
+              return _month(month);
+            },
+            categoryLoader: (month) async => [
+              _category('food', 'Alimentação', 200),
+              _category('transport', 'Transporte', 100),
+            ],
+          ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
       expect(captured.length, 6);
       expect(captured.first, DateTime(2026, 5));
@@ -125,32 +161,39 @@ void main() {
       FinancialPrivacy.hidden.value = true;
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('analytics-privacy')), findsOneWidget);
-      expect(find.byKey(const ValueKey('analytics-economic-result')),
-          findsNothing);
+      expect(
+        find.byKey(const ValueKey('analytics-economic-result')),
+        findsNothing,
+      );
       expect(find.byKey(const ValueKey('analytics-income')), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('analytics provides a controlled retry after a failed month',
-      (tester) async {
+  testWidgets('analytics provides a controlled retry after a failed month', (
+    tester,
+  ) async {
     FinancialPrivacy.hidden.value = false;
     var fail = true;
-    await tester.pumpWidget(MaterialApp(
-      home: FinancialAnalyticsScreen(
-        repository: const _FakeRepository(),
-        spaceId: 'retry',
-        referenceDate: DateTime(2026, 11, 5),
-        monthLoader: (month) async {
-          if (fail) throw StateError('simulated network failure');
-          return _month(month);
-        },
-        categoryLoader: (month) async => [],
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FinancialAnalyticsScreen(
+          repository: const _FakeRepository(),
+          spaceId: 'retry',
+          referenceDate: DateTime(2026, 11, 5),
+          monthLoader: (month) async {
+            if (fail) throw StateError('simulated network failure');
+            return _month(month);
+          },
+          categoryLoader: (month) async => [],
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Não consegui carregar a evolução agora.'),
-        findsOneWidget);
+    expect(
+      find.text('Não consegui carregar a evolução agora.'),
+      findsOneWidget,
+    );
     fail = false;
     await tester.tap(find.text('tentar novamente'));
     await tester.pumpAndSettle();

@@ -36,7 +36,7 @@ void main() {
   test('push routes open the related primary app tab', () {
     expect(homeIndexForPushRoute(null), 0);
     expect(homeIndexForPushRoute('/'), 0);
-    expect(homeIndexForPushRoute('/agenda'), 0);
+    expect(homeIndexForPushRoute('/agenda'), 2);
 
     expect(homeIndexForPushRoute('/transactions'), 1);
     expect(homeIndexForPushRoute('/transactions/recurring/rec-1'), 1);

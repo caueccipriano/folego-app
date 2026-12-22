@@ -13,7 +13,7 @@ void main() {
     expect(screen, contains("ValueKey('financial-ai-focus')"));
     expect(screen, contains("ValueKey('financial-ai-open-plan')"));
     expect(screen, isNot(contains(".from('financial_events')")));
-    expect(shell, contains('onOpenPlan: ()'));
+    expect(shell, isNot(contains('FinancialAiScreen(')));
   });
 
   test('AI focus is read-only and requires a user request', () {

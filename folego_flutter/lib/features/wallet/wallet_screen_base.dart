@@ -37,6 +37,7 @@ class WalletScreen extends StatefulWidget {
     this.onAddRequested,
     this.requestedSection = 0,
     this.sectionOpenToken = 0,
+    this.manualOnly = false,
   });
 
   final FolegoRepository repository;
@@ -45,6 +46,7 @@ class WalletScreen extends StatefulWidget {
   final VoidCallback? onAddRequested;
   final int requestedSection;
   final int sectionOpenToken;
+  final bool manualOnly;
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
@@ -115,6 +117,7 @@ class _WalletScreenState extends State<WalletScreen> {
     _openedPushTarget = true;
 
     if (debtId != null) {
+      if (widget.manualOnly) return;
       WalletDebt? debt;
       for (final candidate in overview.debts) {
         if (candidate.id == debtId) {
@@ -301,8 +304,10 @@ class _WalletScreenState extends State<WalletScreen> {
                   else if (_error != null)
                     _WalletError(message: _error!, onRetry: _load)
                   else if (_overview != null) ...[
-                    _buildPositionSummary(),
-                    const SizedBox(height: 12),
+                    if (!widget.manualOnly) ...[
+                      _buildPositionSummary(),
+                      const SizedBox(height: 12),
+                    ],
                     _buildSelector(),
                     const SizedBox(height: 10),
                     _buildSelectedSection(),
@@ -323,9 +328,9 @@ class _WalletScreenState extends State<WalletScreen> {
     final compact = AppBreakpoints.of(context) == AppLayoutSize.compact;
 
     return SignatureFeatureHero(
-      title: 'carteira',
+      title: widget.manualOnly ? (_section == 1 ? 'Cartões' : 'Contas') : 'carteira',
       eyebrow: 'Seu dinheiro, com clareza',
-      subtitle: 'Contas, cartões, benefícios e dívidas em um só lugar',
+      subtitle: widget.manualOnly ? 'Gerencie saldos e faturas' : 'Contas, cartões, benefícios e dívidas em um só lugar',
       icon: Icons.account_balance_wallet_outlined,
       compact: compact,
       trailing: Row(
@@ -545,9 +550,9 @@ class _WalletScreenState extends State<WalletScreen> {
     final sections = [
       ('contas', AppIcons.account, _overview!.paymentAccounts.length),
       ('cartões', AppIcons.creditCard, _overview!.cards.length),
-      ('dívidas', AppIcons.debt, _overview!.debts.length),
-      ('benefícios', AppIcons.benefit, _overview!.benefits.length),
-      (
+      if (!widget.manualOnly) ('dívidas', AppIcons.debt, _overview!.debts.length),
+      if (!widget.manualOnly) ('benefícios', AppIcons.benefit, _overview!.benefits.length),
+      if (!widget.manualOnly) (
         'parcelas',
         AppIcons.calendar,
         _installmentPositions?.length ?? _overview!.installments.length,

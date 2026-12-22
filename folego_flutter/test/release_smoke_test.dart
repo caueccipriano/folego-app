@@ -145,9 +145,9 @@ void main() {
 
     expect(shell, contains('ManualOverviewScreen('));
     final overview = File('lib/features/home/manual_overview_screen.dart').readAsStringSync();
-    expect(overview, contains('HomeScreen('));
+    expect(overview, isNot(contains('HomeScreen(')));
     expect(shell, contains('TransactionsScreen('));
-    expect(shell, contains('PlanScreen('));
+    expect(shell, contains('UpcomingEventsScreen('));
     expect(shell, contains('WalletScreen('));
     expect(shell, contains('ProfileScreen('));
 

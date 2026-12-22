@@ -71,6 +71,7 @@ class TransactionsScreenV3 extends StatefulWidget {
     this.onClassificationRequested,
     this.onSpendingBehaviorRequested,
     this.onReviewHubRequested,
+    this.manualOnly = false,
     this.pendingClassificationCount = 0,
     this.pendingClassificationLoading = false,
     this.pendingClassificationUnavailable = false,
@@ -86,6 +87,7 @@ class TransactionsScreenV3 extends StatefulWidget {
   final VoidCallback? onClassificationRequested;
   final VoidCallback? onSpendingBehaviorRequested;
   final ValueChanged<int>? onReviewHubRequested;
+  final bool manualOnly;
   final int pendingClassificationCount;
   final bool pendingClassificationLoading;
   final bool pendingClassificationUnavailable;
@@ -487,6 +489,7 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
         space: space,
         repository: widget.repository,
         initialType: type,
+        manualOnly: widget.manualOnly,
       ),
     );
     if (saved == true && mounted) {

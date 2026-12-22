@@ -25,6 +25,7 @@ class FinancialAnalyticsScreen extends StatefulWidget {
     this.monthLoader,
     this.categoryLoader,
     this.referenceDate,
+    this.includeCurrentMonth = false,
   });
 
   final FolegoRepository repository;
@@ -37,6 +38,7 @@ class FinancialAnalyticsScreen extends StatefulWidget {
   final AnalyticsCategoryLoader? categoryLoader;
   @visibleForTesting
   final DateTime? referenceDate;
+  final bool includeCurrentMonth;
 
   @override
   State<FinancialAnalyticsScreen> createState() => _FinancialAnalyticsScreenState();
@@ -60,13 +62,15 @@ class _FinancialAnalyticsScreenState extends State<FinancialAnalyticsScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.spaceId != widget.spaceId ||
         oldWidget.repository != widget.repository ||
-        oldWidget.referenceDate != widget.referenceDate) {
+        oldWidget.referenceDate != widget.referenceDate ||
+        oldWidget.includeCurrentMonth != widget.includeCurrentMonth) {
       _initialize();
     }
   }
 
   void _initialize() {
-    _months = recentClosedMonths(widget.referenceDate ?? DateTime.now());
+    final anchor = widget.referenceDate ?? DateTime.now();
+    _months = recentClosedMonths(widget.includeCurrentMonth ? DateTime(anchor.year, anchor.month + 1) : anchor);
     _selectedIndex = _months.length - 1;
     _history = Future.wait(_months.map(_fetchMonth));
     _categories = _fetchCategories(_months[_selectedIndex]);
@@ -122,7 +126,7 @@ class _FinancialAnalyticsScreenState extends State<FinancialAnalyticsScreen> {
     return Scaffold(
       backgroundColor: tokens.fundo,
       appBar: AppBar(
-        title: const Text('análises'),
+        title: Text(widget.includeCurrentMonth ? 'Relatórios' : 'análises'),
         backgroundColor: tokens.fundo,
         surfaceTintColor: tokens.fundo,
       ),
@@ -166,7 +170,7 @@ class _FinancialAnalyticsScreenState extends State<FinancialAnalyticsScreen> {
                   Text('entenda seu dinheiro',
                     style: AppTypography.section(context, fontSize: 23)),
                   const SizedBox(height: 4),
-                  Text('Receitas e gastos realizados. Comparação só entre meses encerrados.',
+                  Text(widget.includeCurrentMonth ? 'Receitas e gastos por mês. O mês atual ainda está em andamento.' : 'Receitas e gastos realizados. Comparação só entre meses encerrados.',
                     style: AppTypography.body(context, fontSize: 12,
                       color: tokens.textoSecundario)),
                   const SizedBox(height: 17),

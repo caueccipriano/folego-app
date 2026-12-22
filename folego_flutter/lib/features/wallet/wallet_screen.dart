@@ -16,6 +16,7 @@ class WalletScreen extends StatefulWidget {
     this.initialPushRoute,
     this.requestedSection = 0,
     this.sectionOpenToken = 0,
+    this.manualOnly = false,
   });
 
   final FolegoRepository repository;
@@ -23,6 +24,7 @@ class WalletScreen extends StatefulWidget {
   final String? initialPushRoute;
   final int requestedSection;
   final int sectionOpenToken;
+  final bool manualOnly;
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
@@ -32,7 +34,15 @@ class _WalletScreenState extends State<WalletScreen> {
   int _localRevision = 0;
 
   Future<void> _addInstrument() async {
-    final action = await showWalletAddAction(context);
+    final action = widget.manualOnly
+        ? await showModalBottomSheet<WalletAddAction>(context: context, showDragHandle: true,
+            builder: (sheetContext) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(leading: const Icon(Icons.account_balance_outlined), title: const Text('Nova conta'),
+                onTap: () => Navigator.pop(sheetContext, WalletAddAction.account)),
+              ListTile(leading: const Icon(Icons.credit_card_outlined), title: const Text('Novo cartão'),
+                onTap: () => Navigator.pop(sheetContext, WalletAddAction.card)),
+            ])))
+        : await showWalletAddAction(context);
     if (action == null || !mounted) return;
 
     final changed = switch (action) {
@@ -86,6 +96,7 @@ class _WalletScreenState extends State<WalletScreen> {
             requestedSection: widget.requestedSection,
             sectionOpenToken: widget.sectionOpenToken,
             onAddRequested: _addInstrument,
+            manualOnly: widget.manualOnly,
           ),
         );
 

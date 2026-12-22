@@ -18,7 +18,6 @@ import '../transactions/transactions_screen.dart';
 import '../transactions/statement_import_screen.dart';
 import '../profile/category_management_screen.dart';
 import 'financial_analytics_screen.dart';
-import 'home_screen.dart';
 import 'quick_register_sheet.dart';
 import 'upcoming_events_screen.dart';
 
@@ -60,6 +59,7 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
         space: widget.space,
         repository: widget.repository,
         initialType: type,
+        manualOnly: true,
       ),
     );
     if (mounted && saved == true) _refresh();
@@ -85,6 +85,7 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
         builder: (_) => TransactionsScreen(
           repository: widget.repository,
           space: widget.space,
+          manualOnly: true,
           initialFilters: TransactionFilters(
             startDate: _month,
             endDate: DateTime(_month.year, _month.month + 1, 0),
@@ -101,6 +102,8 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => FinancialAnalyticsScreen(
+          includeCurrentMonth: true,
+          referenceDate: _month,
           repository: widget.repository,
           spaceId: widget.space.id,
         ),
@@ -145,18 +148,6 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
     if (mounted) _refresh();
   }
 
-  Future<void> _legacy() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Seu Fôlego hoje')),
-          body: HomeScreen(space: widget.space, repository: widget.repository),
-        ),
-      ),
-    );
-    if (mounted) _refresh();
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = FolegoColorTokens.of(context);
@@ -174,7 +165,6 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
         onTransactions: _transactions,
         onReports: _reports,
         onAgenda: _agenda,
-        onLegacy: _legacy,
         onImport: _import,
         onManageCategories: _manageCategories,
         background: tokens.fundo,
@@ -198,7 +188,6 @@ class _OverviewData extends StatefulWidget {
     required this.onTransactions,
     required this.onReports,
     required this.onAgenda,
-    required this.onLegacy,
     required this.onImport,
     required this.onManageCategories,
     required this.background,
@@ -212,7 +201,6 @@ class _OverviewData extends StatefulWidget {
   final _TransactionOpener onTransactions;
   final VoidCallback onReports,
       onAgenda,
-      onLegacy,
       onImport,
       onManageCategories;
   final Color background;
@@ -483,22 +471,20 @@ class _OverviewDataState extends State<_OverviewData> {
   }
 
   Widget _accounts() => _panel(
-    'Contas',
+    'Minhas contas',
     _future(
       _wallet,
       (wallet) => Column(
         children: [
-          _amountRow('Saldo em dinheiro', wallet.summary.totalCash),
-          if (wallet.summary.totalBenefit != 0)
-            _amountRow('Saldo de benefícios', wallet.summary.totalBenefit),
+          _amountRow('Saldo geral', wallet.summary.availableCash),
           const Divider(),
-          if (wallet.accounts.isEmpty)
+          if (wallet.paymentAccounts.isEmpty)
             const Text('Cadastre sua primeira conta para começar.'),
-          for (final account in wallet.accounts)
+          for (final account in wallet.paymentAccounts.where((a) => a.availableForSpending))
             _amountRow(
               account.name,
               account.balance,
-              detail: account.isBenefit ? 'Benefício' : account.institution,
+              detail: 'Conta manual',
               onTap: () => widget.widget.onOpenWallet(0),
             ),
         ],
@@ -510,7 +496,7 @@ class _OverviewDataState extends State<_OverviewData> {
   );
 
   Widget _cards() => _panel(
-    'Cartões de crédito',
+    'Meus cartões',
     _future(
       _wallet,
       (wallet) => Column(
@@ -631,10 +617,10 @@ class _OverviewDataState extends State<_OverviewData> {
     );
   }
 
-  Widget _bills() => _panel(
-    'Contas a pagar e receber',
+  Widget _bills({required bool income}) => _panel(
+    income ? 'Receitas a receber' : 'Despesas a pagar',
     _future(_upcoming, (events) {
-      final pending = events.where((e) => e.isPending).toList()
+      final pending = events.where((e) => e.isPending && e.isIncome == income).toList()
         ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
       if (pending.isEmpty)
         return const Text('Não há vencimentos previstos nos próximos 30 dias.');
@@ -846,20 +832,15 @@ class _OverviewDataState extends State<_OverviewData> {
                                 for (final panel in [
                                   _accounts(),
                                   _cards(),
-                                  _bills(),
+                                  _bills(income: false),
                                   _categoriesPanel(),
+                                  _bills(income: true),
                                   _budget(),
                                 ])
                                   SizedBox(width: width, child: panel),
                               ],
                             );
                           },
-                        ),
-                        const SizedBox(height: 16),
-                        TextButton.icon(
-                          onPressed: widget.onLegacy,
-                          icon: const Icon(Icons.insights_outlined),
-                          label: const Text('Abrir painel original Fôlego'),
                         ),
                       ],
                     ),

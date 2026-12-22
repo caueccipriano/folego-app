@@ -16,12 +16,14 @@ class UpcomingEventsScreenWeb2 extends StatelessWidget {
     required this.spaceId,
     this.initialSourceId,
     this.initialDate,
+    this.embedded = false,
   });
 
   final FolegoRepository repository;
   final String spaceId;
   final String? initialSourceId;
   final DateTime? initialDate;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +35,7 @@ class UpcomingEventsScreenWeb2 extends StatelessWidget {
       spaceId: spaceId,
       initialSourceId: initialSourceId,
       initialDate: initialDate,
+      embedded: embedded,
     );
 
     if (!desktop) return child;
