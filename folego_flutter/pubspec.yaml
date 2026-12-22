@@ -41,6 +41,9 @@ flutter:
     - assets/fonts/
 
   fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
     # Flutter's default Material fallback must also resolve offline to Manrope.
     - family: Roboto
       fonts:

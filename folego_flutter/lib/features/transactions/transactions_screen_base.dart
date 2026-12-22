@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/layout/app_breakpoints.dart';
 
@@ -48,12 +49,13 @@ part 'transactions_recurring_widgets_v3.dart';
 
 const Duration transactionSearchDebounce = Duration(milliseconds: 350);
 
-typedef TransactionPageLoader = Future<TransactionPage> Function({
-  required String spaceId,
-  required TransactionFilters filters,
-  required TransactionCursor? cursor,
-  required int pageSize,
-});
+typedef TransactionPageLoader =
+    Future<TransactionPage> Function({
+      required String spaceId,
+      required TransactionFilters filters,
+      required TransactionCursor? cursor,
+      required int pageSize,
+    });
 
 typedef TransactionFilterOptionsLoader =
     Future<TransactionFilterOptions> Function(String spaceId);
@@ -131,7 +133,15 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
   @override
   void initState() {
     super.initState();
-    _filters = widget.initialFilters ?? TransactionFilters.empty();
+    final now = DateTime.now();
+    _filters =
+        widget.initialFilters ??
+        (widget.manualOnly
+            ? TransactionFilters(
+                startDate: DateTime(now.year, now.month),
+                endDate: DateTime(now.year, now.month + 1, 0),
+              )
+            : TransactionFilters.empty());
     _tabController = TabController(length: 3, vsync: this);
     _searchController = TextEditingController(text: _filters.search);
     _bindRealtime();
@@ -320,8 +330,9 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
     } catch (error) {
       if (!mounted || generation != _transactionLoadGeneration) return;
       setState(() => _loadingTransactions = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
     }
   }
 
@@ -531,8 +542,9 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
     if (saved == true && mounted) {
       await _refreshTransactions(clearVisible: false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('lançamento atualizado')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('lançamento atualizado')));
     }
   }
 
@@ -574,12 +586,14 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
       if (!mounted) return;
       await _refreshTransactions(clearVisible: false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('lançamento excluído')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('lançamento excluído')));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
     }
   }
 
@@ -620,8 +634,9 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
     }
   }
 
@@ -650,8 +665,9 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
     }
   }
 
@@ -671,8 +687,9 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
       ).showSnackBar(const SnackBar(content: Text('acompanhamento encerrado')));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
     }
   }
 
@@ -711,12 +728,14 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
       );
       await _refresh();
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('recorrência excluída')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('recorrência excluída')));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
     }
   }
 
@@ -803,9 +822,93 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_friendlyError(error))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyError(error))));
     }
+  }
+
+  Widget _manualHeader(BuildContext context) {
+    final t = FolegoColorTokens.of(context);
+    final d = _filters.startDate ?? DateTime.now();
+    void move(int n) {
+      _applyFilters(
+        _filters.copyWith(
+          startDate: DateTime(d.year, d.month + n),
+          endDate: DateTime(d.year, d.month + n + 1, 0),
+        ),
+        syncSearchField: false,
+      );
+    }
+
+    return Material(
+      color: t.superficie,
+      borderRadius: BorderRadius.circular(22),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            PopupMenuButton<String>(
+              tooltip: 'Novo lançamento',
+              onSelected: (type) => _openQuickRegister(type),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'expense', child: Text('Nova despesa')),
+                PopupMenuItem(value: 'income', child: Text('Nova receita')),
+              ],
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 11,
+                  horizontal: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: t.textoPrincipal,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '+ Lançamento',
+                  style: TextStyle(
+                    color: t.superficie,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Mês anterior',
+                  onPressed: () => move(-1),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Flexible(
+                  child: Text(
+                    DateFormat('MMMM yyyy', 'pt_BR').format(d),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Próximo mês',
+                  onPressed: () => move(1),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+            if (widget.onImportRequested != null)
+              IconButton(
+                key: const ValueKey('manual-statement-import-entry'),
+                tooltip: 'Importar extrato',
+                onPressed: widget.onImportRequested,
+                icon: const Icon(Icons.file_upload_outlined),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -835,117 +938,147 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SignatureFeatureHero(
-                      title: 'movimentos',
-                      eyebrow: 'Extrato inteligente',
-                      subtitle: 'Cada entrada, saída e compromisso em seu lugar',
-                      icon: Icons.swap_horiz_rounded,
-                      compact: true,
-                      trailing:
-                          widget.onImportRequested == null &&
-                              widget.onClassificationRequested == null
-                          ? null
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (widget.onImportRequested != null)
-                                  IconButton(
-                                    key: const ValueKey(
-                                      'statement-import-entry',
-                                    ),
-                                    tooltip: 'importar extrato',
-                                    onPressed: widget.onImportRequested,
-                                    style: IconButton.styleFrom(
-                                      minimumSize: const Size(42, 42),
-                                      backgroundColor: surface,
-                                      foregroundColor: secondary,
-                                      side: BorderSide(color: border),
-                                    ),
-                                    icon: const Icon(
-                                      AppIcons.receipt,
-                                      size: 19,
-                                    ),
-                                  ),
-                                if (widget.onImportRequested != null &&
-                                    widget.onClassificationRequested != null)
-                                  const SizedBox(width: 6),
-                                if (widget.onClassificationRequested != null)
-                                  IconButton(
-                                    key: const ValueKey(
-                                      'transaction-classification-inbox',
-                                    ),
-                                    tooltip: pendingClassificationTooltip(
-                                      loading:
-                                          widget.pendingClassificationLoading,
-                                      unavailable: widget
-                                          .pendingClassificationUnavailable,
-                                      pendingCount:
-                                          widget.pendingClassificationCount,
-                                    ),
-                                    onPressed: widget.onClassificationRequested,
-                                    style: IconButton.styleFrom(
-                                      minimumSize: const Size(42, 42),
-                                      backgroundColor: surface,
-                                      foregroundColor: secondary,
-                                      side: BorderSide(color: border),
-                                    ),
-                                    icon: Badge(
-                                      isLabelVisible:
-                                          !widget
-                                              .pendingClassificationLoading &&
-                                          !widget
-                                              .pendingClassificationUnavailable &&
-                                          widget.pendingClassificationCount > 0,
-                                      label: Text(
-                                        '${widget.pendingClassificationCount}',
+                    if (widget.manualOnly)
+                      _manualHeader(context)
+                    else
+                      SignatureFeatureHero(
+                        title: 'movimentos',
+                        eyebrow: 'Extrato inteligente',
+                        subtitle:
+                            'Cada entrada, saída e compromisso em seu lugar',
+                        icon: Icons.swap_horiz_rounded,
+                        compact: true,
+                        trailing:
+                            widget.onImportRequested == null &&
+                                widget.onClassificationRequested == null
+                            ? null
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (widget.onImportRequested != null)
+                                    IconButton(
+                                      key: const ValueKey(
+                                        'statement-import-entry',
                                       ),
-                                      child: Icon(
-                                        widget.pendingClassificationUnavailable
-                                            ? AppIcons.warning
-                                            : widget
-                                                  .pendingClassificationLoading
-                                            ? AppIcons.refresh
-                                            : widget.pendingClassificationCount >
-                                                  0
-                                            ? AppIcons.categoryUnclassified
-                                            : AppIcons.check,
+                                      tooltip: 'importar extrato',
+                                      onPressed: widget.onImportRequested,
+                                      style: IconButton.styleFrom(
+                                        minimumSize: const Size(42, 42),
+                                        backgroundColor: surface,
+                                        foregroundColor: secondary,
+                                        side: BorderSide(color: border),
+                                      ),
+                                      icon: const Icon(
+                                        AppIcons.receipt,
                                         size: 19,
                                       ),
                                     ),
-                                  ),
-                              ],
-                            ),
-                    ),
+                                  if (widget.onImportRequested != null &&
+                                      widget.onClassificationRequested != null)
+                                    const SizedBox(width: 6),
+                                  if (widget.onClassificationRequested != null)
+                                    IconButton(
+                                      key: const ValueKey(
+                                        'transaction-classification-inbox',
+                                      ),
+                                      tooltip: pendingClassificationTooltip(
+                                        loading:
+                                            widget.pendingClassificationLoading,
+                                        unavailable: widget
+                                            .pendingClassificationUnavailable,
+                                        pendingCount:
+                                            widget.pendingClassificationCount,
+                                      ),
+                                      onPressed:
+                                          widget.onClassificationRequested,
+                                      style: IconButton.styleFrom(
+                                        minimumSize: const Size(42, 42),
+                                        backgroundColor: surface,
+                                        foregroundColor: secondary,
+                                        side: BorderSide(color: border),
+                                      ),
+                                      icon: Badge(
+                                        isLabelVisible:
+                                            !widget
+                                                .pendingClassificationLoading &&
+                                            !widget
+                                                .pendingClassificationUnavailable &&
+                                            widget.pendingClassificationCount >
+                                                0,
+                                        label: Text(
+                                          '${widget.pendingClassificationCount}',
+                                        ),
+                                        child: Icon(
+                                          widget.pendingClassificationUnavailable
+                                              ? AppIcons.warning
+                                              : widget
+                                                    .pendingClassificationLoading
+                                              ? AppIcons.refresh
+                                              : widget.pendingClassificationCount >
+                                                    0
+                                              ? AppIcons.categoryUnclassified
+                                              : AppIcons.check,
+                                          size: 19,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                      ),
                     if (widget.onClassificationRequested != null) ...[
                       Material(
                         color: accent.withValues(alpha: isDark ? .15 : .07),
                         borderRadius: BorderRadius.circular(AppRadii.control),
                         child: InkWell(
-                          key: const ValueKey('transactions-smart-categories-entry'),
+                          key: const ValueKey(
+                            'transactions-smart-categories-entry',
+                          ),
                           onTap: widget.onClassificationRequested,
                           borderRadius: BorderRadius.circular(AppRadii.control),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                            child: Row(children: [
-                              Icon(AppIcons.categoryUnclassified,
-                                size: 20, color: accent),
-                              const SizedBox(width: 10),
-                              Expanded(child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('categorias inteligentes',
-                                    style: AppTypography.cardTitle(context,
-                                      fontSize: 13)),
-                                  const SizedBox(height: 2),
-                                  Text('revisar sugestões',
-                                    style: AppTypography.label(context,
-                                      fontSize: 11, color: secondary)),
-                                ],
-                              )),
-                              Icon(AppIcons.chevronRight,
-                                size: 18, color: secondary),
-                            ]),
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  AppIcons.categoryUnclassified,
+                                  size: 20,
+                                  color: accent,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'categorias inteligentes',
+                                        style: AppTypography.cardTitle(
+                                          context,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'revisar sugestões',
+                                        style: AppTypography.label(
+                                          context,
+                                          fontSize: 11,
+                                          color: secondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  AppIcons.chevronRight,
+                                  size: 18,
+                                  color: secondary,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -955,52 +1088,60 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
-                          key: const ValueKey('transactions-spending-behavior-entry'),
+                          key: const ValueKey(
+                            'transactions-spending-behavior-entry',
+                          ),
                           onPressed: widget.onSpendingBehaviorRequested,
-                          icon: const Icon(Icons.pie_chart_outline_rounded, size: 18),
+                          icon: const Icon(
+                            Icons.pie_chart_outline_rounded,
+                            size: 18,
+                          ),
                           label: const Text('definir gastos fixos e variáveis'),
                         ),
                       ),
                     ],
                     const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(
-                          AppRadii.compactCard,
+                    if (!widget.manualOnly)
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: surface,
+                          borderRadius: BorderRadius.circular(
+                            AppRadii.compactCard,
+                          ),
+                          border: Border.all(color: border),
                         ),
-                        border: Border.all(color: border),
+                        child: TabBar(
+                          controller: _tabController,
+                          dividerColor: AppColors.transparent,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicator: BoxDecoration(
+                            color: accent.withValues(alpha: isDark ? .18 : .10),
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.control,
+                            ),
+                          ),
+                          labelColor: primary,
+                          unselectedLabelColor: secondary,
+                          labelStyle: AppTypography.label(
+                            context,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: primary,
+                          ),
+                          unselectedLabelStyle: AppTypography.label(
+                            context,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: secondary,
+                          ),
+                          tabs: const [
+                            Tab(text: 'transações'),
+                            Tab(text: 'assinaturas'),
+                            Tab(text: 'recorrências'),
+                          ],
+                        ),
                       ),
-                      child: TabBar(
-                        controller: _tabController,
-                        dividerColor: AppColors.transparent,
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        indicator: BoxDecoration(
-                          color: accent.withValues(alpha: isDark ? .18 : .10),
-                          borderRadius: BorderRadius.circular(AppRadii.control),
-                        ),
-                        labelColor: primary,
-                        unselectedLabelColor: secondary,
-                        labelStyle: AppTypography.label(
-                          context,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: primary,
-                        ),
-                        unselectedLabelStyle: AppTypography.label(
-                          context,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: secondary,
-                        ),
-                        tabs: const [
-                          Tab(text: 'transações'),
-                          Tab(text: 'assinaturas'),
-                          Tab(text: 'recorrências'),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -1012,8 +1153,12 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
                   ? _ErrorState(message: _error!, onRetry: _retryInitialLoad)
                   : TabBarView(
                       controller: _tabController,
+                      physics: widget.manualOnly
+                          ? const NeverScrollableScrollPhysics()
+                          : null,
                       children: [
                         _TransactionsTabV3(
+                          manualOnly: widget.manualOnly,
                           transactions: _transactions,
                           categoryById: _categoryById,
                           filters: _filters,
@@ -1042,8 +1187,11 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
                         ),
                         SubscriptionsTab(
                           items: subscriptions,
-                          loadCharges: () => widget.repository.listSubscriptionCharges(
-                            _space!.id, subscriptions.map((item) => item.id).toList()),
+                          loadCharges: () =>
+                              widget.repository.listSubscriptionCharges(
+                                _space!.id,
+                                subscriptions.map((item) => item.id).toList(),
+                              ),
                           recurringCandidates: regularRecurring,
                           cardNames: _recurringCardNames,
                           onRefresh: _refreshRecurring,
@@ -1142,6 +1290,7 @@ class _TransactionsScreenV3State extends State<TransactionsScreenV3>
 
 class _TransactionsTabV3 extends StatelessWidget {
   const _TransactionsTabV3({
+    required this.manualOnly,
     required this.transactions,
     required this.categoryById,
     required this.filters,
@@ -1167,6 +1316,7 @@ class _TransactionsTabV3 extends StatelessWidget {
     required this.onRegisterIncome,
   });
 
+  final bool manualOnly;
   final List<TransactionItem> transactions;
   final Map<String, CategoryItem> categoryById;
   final TransactionFilters filters;
@@ -1445,11 +1595,9 @@ class _TransactionsTabV3 extends StatelessWidget {
     for (final transaction in transactions) {
       final day = transactionDayLabel(transaction.occurredAt);
       if (transaction.isExpense) {
-        dailyOutflow[day] = (dailyOutflow[day] ?? 0) +
-            transaction.amount.abs();
+        dailyOutflow[day] = (dailyOutflow[day] ?? 0) + transaction.amount.abs();
       } else if (transaction.isIncome) {
-        dailyIncome[day] = (dailyIncome[day] ?? 0) +
-            transaction.amount.abs();
+        dailyIncome[day] = (dailyIncome[day] ?? 0) + transaction.amount.abs();
       }
     }
     final showFooter = loadingMore || loadMoreError != null;
@@ -1484,8 +1632,10 @@ class _TransactionsTabV3 extends StatelessWidget {
                 ? null
                 : transactionDayLabel(transactions[index - 1].occurredAt);
             final showGroup = group != previousGroup;
-            final groupEnds = index + 1 >= transactions.length ||
-                transactionDayLabel(transactions[index + 1].occurredAt) != group;
+            final groupEnds =
+                index + 1 >= transactions.length ||
+                transactionDayLabel(transactions[index + 1].occurredAt) !=
+                    group;
             final groupIsComplete = index + 1 < transactions.length || !hasMore;
             final outflow = dailyOutflow[group] ?? 0;
             final income = dailyIncome[group] ?? 0;
@@ -1539,13 +1689,15 @@ class _TransactionsTabV3 extends StatelessWidget {
                 ],
                 _TransactionCardV3(
                   item: item,
+                  manualOnly: manualOnly,
                   visual: _visualFor(item, context),
                   onOpen: () => onOpen(item),
                   onEdit: item.canEditAsSimple ? () => onEdit(item) : null,
                   onDelete: item.canEditAsSimple ? () => onDelete(item) : null,
                 ),
                 if (AppColorSelection.selected.value == 'fluxo' &&
-                    groupEnds && groupIsComplete &&
+                    groupEnds &&
+                    groupIsComplete &&
                     (outflow > 0 || income > 0))
                   ValueListenableBuilder<bool>(
                     valueListenable: FinancialPrivacy.hidden,
@@ -1557,27 +1709,42 @@ class _TransactionsTabV3 extends StatelessWidget {
                           key: ValueKey('transaction-day-summary-$index'),
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text('total dos lançamentos listados neste dia',
-                              style: AppTypography.label(context,
+                            Text(
+                              'total dos lançamentos listados neste dia',
+                              style: AppTypography.label(
+                                context,
                                 fontSize: 11,
                                 color: AppColors.secondaryText(
-                                  Theme.of(context).brightness))),
+                                  Theme.of(context).brightness,
+                                ),
+                              ),
+                            ),
                             if (outflow > 0)
-                              Text(hidden
-                                  ? 'saídas: valores ocultos'
-                                  : 'saídas: ${Formatters.money(outflow)}',
-                                style: AppTypography.label(context,
+                              Text(
+                                hidden
+                                    ? 'saídas: valores ocultos'
+                                    : 'saídas: ${Formatters.money(outflow)}',
+                                style: AppTypography.label(
+                                  context,
                                   fontSize: 12,
                                   color: AppColors.expenseText(
-                                    Theme.of(context).brightness))),
+                                    Theme.of(context).brightness,
+                                  ),
+                                ),
+                              ),
                             if (income > 0)
-                              Text(hidden
-                                  ? 'entradas: valores ocultos'
-                                  : 'entradas: ${Formatters.money(income)}',
-                                style: AppTypography.label(context,
+                              Text(
+                                hidden
+                                    ? 'entradas: valores ocultos'
+                                    : 'entradas: ${Formatters.money(income)}',
+                                style: AppTypography.label(
+                                  context,
                                   fontSize: 12,
                                   color: AppColors.positiveText(
-                                    Theme.of(context).brightness))),
+                                    Theme.of(context).brightness,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -1623,9 +1790,7 @@ class _TransactionsTabV3 extends StatelessWidget {
       showCheckmark: false,
       visualDensity: const VisualDensity(vertical: -2),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(13),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
       selectedColor: accent.withValues(alpha: .13),
       side: BorderSide(
         color: selected
@@ -1763,6 +1928,7 @@ class _TransactionsTabV3 extends StatelessWidget {
 
 class _TransactionCardV3 extends StatelessWidget {
   const _TransactionCardV3({
+    this.manualOnly = false,
     required this.item,
     required this.visual,
     required this.onOpen,
@@ -1771,6 +1937,7 @@ class _TransactionCardV3 extends StatelessWidget {
   });
 
   final TransactionItem item;
+  final bool manualOnly;
   final _TransactionVisual visual;
   final VoidCallback onOpen;
   final VoidCallback? onEdit;
@@ -1803,19 +1970,26 @@ class _TransactionCardV3 extends StatelessWidget {
           ? 'abrir detalhe e ações do lançamento'
           : 'abrir detalhe do lançamento',
       child: Material(
-        color: minimal ? surface : Color.alphaBlend(
-          visual.color.withValues(alpha: brightness == Brightness.dark ? .065 : .038),
-          surface,
+        color: minimal
+            ? surface
+            : Color.alphaBlend(
+                visual.color.withValues(
+                  alpha: brightness == Brightness.dark ? .065 : .038,
+                ),
+                surface,
+              ),
+        elevation: manualOnly || MediaQuery.highContrastOf(context) ? 0 : 1.25,
+        shadowColor: (minimal ? primary : accent).withValues(
+          alpha: minimal ? .055 : .14,
         ),
-        elevation: MediaQuery.highContrastOf(context) ? 0 : 1.25,
-        shadowColor: (minimal ? primary : accent).withValues(alpha: minimal ? .055 : .14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(minimal ? 17 : AppRadii.card),
           side: BorderSide(
-            color: minimal ? border : Color.alphaBlend(
-              visual.color.withValues(alpha: .26),
-              border,
-            ),
+            color: manualOnly
+                ? Colors.transparent
+                : minimal
+                ? border
+                : Color.alphaBlend(visual.color.withValues(alpha: .26), border),
           ),
         ),
         child: InkWell(
@@ -1826,7 +2000,10 @@ class _TransactionCardV3 extends StatelessWidget {
           splashColor: accent.withValues(alpha: .08),
           highlightColor: accent.withValues(alpha: .045),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 15, vertical: minimal ? 13 : 16),
+            padding: EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: minimal ? 13 : 16,
+            ),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final textScale =
@@ -1836,7 +2013,11 @@ class _TransactionCardV3 extends StatelessWidget {
                   textScale: textScale,
                 );
                 final amount = Text(
-                  '${item.isIncome ? '+' : item.isExpense ? '−' : ''}${Formatters.money(item.amount.abs())}',
+                  '${item.isIncome
+                      ? '+'
+                      : item.isExpense
+                      ? '−'
+                      : ''}${Formatters.money(item.amount.abs())}',
                   key: const ValueKey('transaction-row-amount'),
                   maxLines: 1,
                   style: AppTypography.money(
@@ -1847,13 +2028,20 @@ class _TransactionCardV3 extends StatelessWidget {
                 );
                 return Row(
                   children: [
-                    CategoryIconBadge(
-                      icon: visual.icon,
-                      color: visual.color,
-                      size: 42,
-                      iconSize: 20,
-                      radius: AppRadii.control,
-                    ),
+                    if (manualOnly)
+                      CircleAvatar(
+                        radius: 18,
+                        backgroundColor: visual.color,
+                        child: Icon(visual.icon, color: Colors.white, size: 18),
+                      )
+                    else
+                      CategoryIconBadge(
+                        icon: visual.icon,
+                        color: visual.color,
+                        size: 42,
+                        iconSize: 20,
+                        radius: AppRadii.control,
+                      ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -1865,8 +2053,10 @@ class _TransactionCardV3 extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.body(
                               context,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                              fontSize: manualOnly ? 14 : 16,
+                              fontWeight: manualOnly
+                                  ? FontWeight.w500
+                                  : FontWeight.w700,
                               color: primary,
                             ),
                           ),

@@ -17,12 +17,12 @@ import '../../data/repositories/folego_repository_notifications.dart';
 import '../../shared/widgets/responsive_navigation_shell.dart';
 import '../home/manual_overview_screen.dart';
 import '../home/upcoming_events_screen.dart';
-import '../home/financial_analytics_screen.dart';
+import '../home/manual_reports_screen.dart';
 import '../profile/category_management_screen.dart';
 import '../profile/manual_tags_screen.dart';
 import '../home/home_wallet_navigation_scope.dart';
 import '../plan/flexible_budget_navigation_scope.dart';
-import '../plan/flexible_budget_screen.dart';
+import '../plan/manual_limits_screen.dart';
 import '../profile/profile_screen.dart';
 import '../transactions/transactions_screen.dart';
 import '../wallet/wallet_screen.dart';
@@ -146,28 +146,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _openFlexibleBudget() async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => FlexibleBudgetScreen(
-          repository: widget.repository,
-          spaceId: widget.space.id,
-        ),
-      ),
-    );
-    if (!mounted || changed != true) return;
-    _realtimeCoordinator.invalidateDomains({
-      AppRealtimeDomain.home,
-      AppRealtimeDomain.plan,
-    });
-  }
-
-  Future<void> _openManualDestination(Widget screen) async {
-    await Navigator.of(
-      context,
-    ).push<void>(MaterialPageRoute<void>(builder: (_) => screen));
-    if (mounted) _realtimeCoordinator.invalidateAll();
-  }
+  Future<void> _openFlexibleBudget() async => setState(() => _index = 6);
 
   List<ManualFinanceNavAction> _manualMenu() => [
     ManualFinanceNavAction(
@@ -191,20 +170,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     ManualFinanceNavAction(
       'Relatórios',
       Icons.bar_chart_outlined,
-      () => unawaited(
-        _openManualDestination(
-          FinancialAnalyticsScreen(
-            includeCurrentMonth: true,
-            repository: widget.repository,
-            spaceId: widget.space.id,
-          ),
-        ),
-      ),
+      () => setState(() => _index = 5),
+      selected: _index == 5,
     ),
     ManualFinanceNavAction(
       'Limite de gastos',
       Icons.track_changes_outlined,
-      () => unawaited(_openFlexibleBudget()),
+      () => setState(() => _index = 6),
+      selected: _index == 6,
     ),
     ManualFinanceNavAction(
       'Contas',
@@ -222,26 +195,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     ManualFinanceNavAction(
       'Categorias',
       Icons.category_outlined,
-      () => unawaited(
-        _openManualDestination(
-          CategoryManagementScreen(
-            repository: widget.repository,
-            spaceId: widget.space.id,
-          ),
-        ),
-      ),
+      () => setState(() => _index = 7),
+      selected: _index == 7,
     ),
     ManualFinanceNavAction(
       'Tags',
       Icons.label_outline,
-      () => unawaited(
-        _openManualDestination(
-          ManualTagsScreen(
-            repository: widget.repository,
-            spaceId: widget.space.id,
-          ),
-        ),
-      ),
+      () => setState(() => _index = 8),
+      selected: _index == 8,
     ),
     ManualFinanceNavAction(
       'Configurações',
@@ -316,6 +277,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             repository: widget.repository,
             onOpenWallet: _openWalletSection,
             onOpenLimits: () => unawaited(_openFlexibleBudget()),
+            onOpenReports: () => setState(() => _index = 5),
+            onOpenAgenda: () => setState(() => _index = 2),
           ),
           TransactionsScreen(
             repository: widget.repository,
@@ -341,6 +304,24 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             repository: widget.repository,
             spaceId: widget.space.id,
             manualOnly: true,
+          ),
+          ManualReportsScreen(
+            repository: widget.repository,
+            spaceId: widget.space.id,
+          ),
+          ManualLimitsScreen(
+            repository: widget.repository,
+            spaceId: widget.space.id,
+          ),
+          CategoryManagementScreen(
+            embedded: true,
+            repository: widget.repository,
+            spaceId: widget.space.id,
+          ),
+          ManualTagsScreen(
+            embedded: true,
+            repository: widget.repository,
+            spaceId: widget.space.id,
           ),
         ];
 

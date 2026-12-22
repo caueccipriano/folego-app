@@ -57,7 +57,7 @@ void main() {
     expect(suggestExpenseBehavior(entry('Seguro carro talvez')), isNull);
   });
 
-  test('review tools link from transactions and preserve read-only defaults', () {
+  test('legacy review tools are gated off in manual mode and preserve read-only defaults', () {
     final source = File('lib/features/transactions/transactions_screen.dart')
         .readAsStringSync();
     final filters = File('lib/features/transactions/transaction_filter_sheet.dart')
@@ -68,7 +68,7 @@ void main() {
         .readAsStringSync();
     expect(source, isNot(contains('reviewTools = Column')));
     expect(source, contains('if (!desktop) return content;'));
-    expect(source, contains('onReviewHubRequested: _openReviewHub'));
+    expect(source, contains('onReviewHubRequested: widget.manualOnly ? null : _openReviewHub'));
     expect(filters, contains('transactions-review-comments'));
     expect(filters, contains('transactions-review-pending'));
     expect(filters, contains('transactions-review-others'));

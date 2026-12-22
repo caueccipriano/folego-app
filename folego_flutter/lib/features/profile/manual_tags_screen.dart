@@ -11,10 +11,12 @@ class ManualTagsScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.spaceId,
+    this.embedded = false,
   });
 
   final FolegoRepository repository;
   final String spaceId;
+  final bool embedded;
 
   @override
   State<ManualTagsScreen> createState() => _ManualTagsScreenState();
@@ -111,6 +113,7 @@ class _ManualTagsScreenState extends State<ManualTagsScreen> {
     return Scaffold(
       backgroundColor: tokens.fundo,
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.embedded,
         title: const Text('Tags'),
         actions: [
           TextButton.icon(

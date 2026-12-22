@@ -134,12 +134,14 @@ void main() {
             repository: repo,
             onOpenWallet: (_) {},
             onOpenLimits: () {},
+            onOpenReports: () {},
+            onOpenAgenda: () {},
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Transferência'));
+    await tester.tap(find.byTooltip('Nova transferência'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>).first);
     await tester.pumpAndSettle();
@@ -181,15 +183,17 @@ void main() {
               repository: repo,
               onOpenWallet: (_) {},
               onOpenLimits: () {},
+            onOpenReports: () {},
+            onOpenAgenda: () {},
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text('Visão geral'), findsOneWidget);
-      expect(find.text('Nova despesa'), findsOneWidget);
-      expect(find.text('Nova receita'), findsOneWidget);
-      expect(find.text('Despesas por competência'), findsOneWidget);
+      expect(find.byTooltip('Nova despesa'), findsOneWidget);
+      expect(find.byTooltip('Nova receita'), findsOneWidget);
+      expect(find.text('Despesa mensal'), findsOneWidget);
       expect(repo.months, hasLength(1));
       expect(tester.takeException(), isNull);
       final initial = repo.months.single;

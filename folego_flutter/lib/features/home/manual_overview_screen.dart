@@ -6,6 +6,8 @@ import '../../core/privacy/financial_privacy.dart';
 import '../../core/realtime/realtime_invalidation.dart';
 import '../../core/realtime/realtime_refresh_view.dart';
 import '../../core/theme/app_color_tokens.dart';
+import '../../core/preferences/app_preferences.dart';
+import '../../core/theme/category_visuals.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/budget_overview_item.dart';
 import '../../data/models/financial_space.dart';
@@ -17,9 +19,7 @@ import '../../data/repositories/folego_repository.dart';
 import '../transactions/transactions_screen.dart';
 import '../transactions/statement_import_screen.dart';
 import '../profile/category_management_screen.dart';
-import 'financial_analytics_screen.dart';
 import 'quick_register_sheet.dart';
-import 'upcoming_events_screen.dart';
 
 /// An overview for manual financial management. All figures come from the
 /// existing authenticated financial-space RPCs, never from client estimates.
@@ -30,12 +30,16 @@ class ManualOverviewScreen extends StatefulWidget {
     required this.repository,
     required this.onOpenWallet,
     required this.onOpenLimits,
+    required this.onOpenReports,
+    required this.onOpenAgenda,
   });
 
   final FinancialSpace space;
   final FolegoRepository repository;
   final ValueChanged<int> onOpenWallet;
   final VoidCallback onOpenLimits;
+  final VoidCallback onOpenReports;
+  final VoidCallback onOpenAgenda;
 
   @override
   State<ManualOverviewScreen> createState() => _ManualOverviewScreenState();
@@ -98,32 +102,6 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
     if (mounted) _refresh();
   }
 
-  Future<void> _reports() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FinancialAnalyticsScreen(
-          includeCurrentMonth: true,
-          referenceDate: _month,
-          repository: widget.repository,
-          spaceId: widget.space.id,
-        ),
-      ),
-    );
-    if (mounted) _refresh();
-  }
-
-  Future<void> _agenda() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => UpcomingEventsScreen(
-          repository: widget.repository,
-          spaceId: widget.space.id,
-        ),
-      ),
-    );
-    if (mounted) _refresh();
-  }
-
   Future<void> _import() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -163,8 +141,8 @@ class _ManualOverviewScreenState extends State<ManualOverviewScreen> {
         onRegister: _register,
         onTransfer: _transfer,
         onTransactions: _transactions,
-        onReports: _reports,
-        onAgenda: _agenda,
+        onReports: widget.onOpenReports,
+        onAgenda: widget.onOpenAgenda,
         onImport: _import,
         onManageCategories: _manageCategories,
         background: tokens.fundo,
@@ -199,10 +177,7 @@ class _OverviewData extends StatefulWidget {
   final ValueChanged<String> onRegister;
   final VoidCallback onTransfer;
   final _TransactionOpener onTransactions;
-  final VoidCallback onReports,
-      onAgenda,
-      onImport,
-      onManageCategories;
+  final VoidCallback onReports, onAgenda, onImport, onManageCategories;
   final Color background;
   @override
   State<_OverviewData> createState() => _OverviewDataState();
@@ -243,28 +218,18 @@ class _OverviewDataState extends State<_OverviewData> {
       margin: EdgeInsets.zero,
       elevation: 0,
       color: t.superficie,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: t.borda),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                if (action != null)
-                  TextButton(onPressed: onAction, child: Text(action)),
-              ],
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+                fontSize: 17,
+              ),
             ),
             if (subtitle != null)
               Text(
@@ -273,6 +238,11 @@ class _OverviewDataState extends State<_OverviewData> {
               ),
             const SizedBox(height: 12),
             child,
+            if (action != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(onPressed: onAction, child: Text(action)),
+              ),
           ],
         ),
       ),
@@ -335,138 +305,141 @@ class _OverviewDataState extends State<_OverviewData> {
 
   Widget _monthSummary() {
     final t = FolegoColorTokens.of(context);
-    return _panel(
-      'Seu mês',
-      _future(_money, (money) {
-        final hidden = FinancialPrivacy.hidden.value;
-        final base = money.realIncome.abs() + money.competenceExpenses.abs();
-        final hero = Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: t.marcaHero,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'RESULTADO DO MÊS',
-                style: TextStyle(
-                  color: t.marcaHeroSobre,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
+    Widget amount(String label, num value, IconData icon, Color accent) =>
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(label, style: const TextStyle(fontSize: 13)),
                 ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FittedBox(
-                  alignment: Alignment.centerLeft,
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    Formatters.money(money.economicResult),
-                    style: TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -2,
-                      color: t.marcaHeroSobre,
-                    ),
+                const SizedBox(width: 5),
+                Icon(icon, color: accent, size: 19),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  Formatters.money(value),
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: t.textoPrincipal,
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  height: 6,
-                  child: hidden || base == 0
-                      ? ColoredBox(
-                          color: t.marcaHeroSobre.withValues(alpha: .25),
-                        )
-                      : Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (money.realIncome != 0)
-                              Expanded(
-                                flex: (1000 * money.realIncome.abs() / base)
-                                    .round()
-                                    .clamp(1, 1000)
-                                    .toInt(),
-                                child: ColoredBox(color: t.marcaHeroSobre),
-                              ),
-                            if (money.competenceExpenses != 0)
-                              Expanded(
-                                flex:
-                                    (1000 *
-                                            money.competenceExpenses.abs() /
-                                            base)
-                                        .round()
-                                        .clamp(1, 1000)
-                                        .toInt(),
-                                child: ColoredBox(
-                                  color: t.marcaHeroSobre.withValues(
-                                    alpha: .32,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                ),
-              ),
-              const SizedBox(height: 9),
-              Text(
-                'Receitas menos despesas do período',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: t.marcaHeroSobre.withValues(alpha: .88),
-                ),
-              ),
-            ],
-          ),
-        );
-        final details = Column(
-          children: [
-            _amountRow(
-              'Receitas',
-              money.realIncome,
-              color: t.folga,
-              onTap: () => widget.onTransactions(types: const {'income'}),
-            ),
-            _amountRow(
-              'Despesas por competência',
-              money.competenceExpenses,
-              color: t.estourado,
-            ),
-            const Divider(),
-            _amountRow('Entradas no caixa', money.cashInflow),
-            _amountRow('Saídas do caixa', money.cashOutflow),
-            Text(
-              'Faturas pagas e transferências não contam novamente como despesas.',
-              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
         );
-        return LayoutBuilder(
+    Widget action(String label, IconData icon, Color color, VoidCallback fn) =>
+        Tooltip(
+          message: label,
+          child: OutlinedButton(
+            onPressed: fn,
+            style: OutlinedButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(44, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+              side: BorderSide(color: t.borda),
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+        );
+    final controls = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        action(
+          'Nova despesa',
+          Icons.remove_circle_outline,
+          t.estourado,
+          () => widget.onRegister('expense'),
+        ),
+        action(
+          'Nova receita',
+          Icons.add_circle_outline,
+          t.marca,
+          () => widget.onRegister('income'),
+        ),
+        action(
+          'Nova transferência',
+          Icons.swap_horiz,
+          t.textoPrincipal,
+          widget.onTransfer,
+        ),
+        action(
+          'Importar extrato',
+          Icons.file_upload_outlined,
+          t.marca,
+          widget.onImport,
+        ),
+      ],
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+      decoration: BoxDecoration(
+        color: t.superficie,
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: _future(
+        _money,
+        (money) => LayoutBuilder(
           builder: (context, constraints) {
-            if (constraints.maxWidth < 580) {
-              return Column(
-                children: [hero, const SizedBox(height: 14), details],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            final metrics = Row(
               children: [
-                Expanded(flex: 5, child: hero),
-                const SizedBox(width: 24),
-                Expanded(flex: 6, child: details),
+                action(
+                  FinancialPrivacy.hidden.value
+                      ? 'Mostrar saldos'
+                      : 'Ocultar saldos',
+                  FinancialPrivacy.hidden.value
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  t.textoPrincipal,
+                  FinancialPrivacy.toggle,
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: amount(
+                    'Receita mensal',
+                    money.realIncome,
+                    Icons.call_received,
+                    t.marca,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: amount(
+                    'Despesa mensal',
+                    money.competenceExpenses,
+                    Icons.call_made,
+                    t.estourado,
+                  ),
+                ),
               ],
             );
+            return constraints.maxWidth >= 720
+                ? Row(
+                    children: [
+                      Expanded(child: metrics),
+                      const SizedBox(width: 24),
+                      controls,
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [metrics, const SizedBox(height: 18), controls],
+                  );
           },
-        );
-      }),
-      action: 'Lançamentos',
-      onAction: () => widget.onTransactions(),
+        ),
+      ),
     );
   }
 
@@ -480,7 +453,9 @@ class _OverviewDataState extends State<_OverviewData> {
           const Divider(),
           if (wallet.paymentAccounts.isEmpty)
             const Text('Cadastre sua primeira conta para começar.'),
-          for (final account in wallet.paymentAccounts.where((a) => a.availableForSpending))
+          for (final account in wallet.paymentAccounts.where(
+            (a) => a.availableForSpending,
+          ))
             _amountRow(
               account.name,
               account.balance,
@@ -490,8 +465,7 @@ class _OverviewDataState extends State<_OverviewData> {
         ],
       ),
     ),
-    subtitle: 'Saldos atuais informados no Fôlego',
-    action: 'Gerenciar',
+    action: 'Gerenciar contas',
     onAction: () => widget.widget.onOpenWallet(0),
   );
 
@@ -525,8 +499,7 @@ class _OverviewDataState extends State<_OverviewData> {
         ],
       ),
     ),
-    subtitle: 'Faturas atuais, não o mês do filtro',
-    action: 'Gerenciar',
+    action: 'Gerenciar cartões',
     onAction: () => widget.widget.onOpenWallet(1),
   );
 
@@ -580,6 +553,19 @@ class _OverviewDataState extends State<_OverviewData> {
     );
   }
 
+  Widget _categoryBadge(BudgetOverviewItem item) {
+    final visual = CategoryVisuals.resolve(
+      brightness: Theme.of(context).brightness,
+      category: item.categoryName,
+      colorHex: item.colorHex,
+    );
+    return CircleAvatar(
+      radius: 16,
+      backgroundColor: visual.color,
+      child: Icon(visual.icon, size: 18, color: Colors.white),
+    );
+  }
+
   Widget _categoriesPanel() {
     final t = FolegoColorTokens.of(context);
     return _panel(
@@ -597,7 +583,15 @@ class _OverviewDataState extends State<_OverviewData> {
         return Column(
           children: [
             for (final item in list.take(6)) ...[
-              _amountRow(item.categoryName, item.actualAmount),
+              Row(
+                children: [
+                  _categoryBadge(item),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _amountRow(item.categoryName, item.actualAmount),
+                  ),
+                ],
+              ),
               LinearProgressIndicator(
                 value: FinancialPrivacy.hidden.value
                     ? 0
@@ -620,8 +614,9 @@ class _OverviewDataState extends State<_OverviewData> {
   Widget _bills({required bool income}) => _panel(
     income ? 'Receitas a receber' : 'Despesas a pagar',
     _future(_upcoming, (events) {
-      final pending = events.where((e) => e.isPending && e.isIncome == income).toList()
-        ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+      final pending =
+          events.where((e) => e.isPending && e.isIncome == income).toList()
+            ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
       if (pending.isEmpty)
         return const Text('Não há vencimentos previstos nos próximos 30 dias.');
       return Column(
@@ -661,173 +656,88 @@ class _OverviewDataState extends State<_OverviewData> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Visão geral',
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: hidden
-                                  ? 'Mostrar valores'
-                                  : 'Ocultar valores',
-                              onPressed: FinancialPrivacy.toggle,
-                              icon: Icon(
-                                hidden
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Atualizar dados',
-                              onPressed: widget.onRefresh,
-                              icon: const Icon(Icons.refresh_rounded),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          'Seu dinheiro, mês a mês.',
-                          style: TextStyle(color: t.textoSecundario),
-                        ),
-                        const SizedBox(height: 14),
                         Container(
-                          decoration: BoxDecoration(
-                            color: t.superficie,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: t.borda),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 8,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          decoration: BoxDecoration(
+                            color: t.superficieAlta,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            runSpacing: 2,
                             children: [
-                              IconButton(
-                                tooltip: 'Mês anterior',
-                                icon: const Icon(Icons.chevron_left),
-                                onPressed: () => widget.onMove(-1),
-                              ),
                               Text(
-                                DateFormat(
-                                  'MMMM yyyy',
-                                  'pt_BR',
-                                ).format(widget.month),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
+                                'Visão geral',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: t.textoPrincipal,
                                 ),
                               ),
-                              IconButton(
-                                tooltip: 'Próximo mês',
-                                icon: const Icon(Icons.chevron_right),
-                                onPressed: () => widget.onMove(1),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Mês anterior',
+                                    icon: const Icon(Icons.chevron_left),
+                                    onPressed: () => widget.onMove(-1),
+                                  ),
+                                  Flexible(
+                                    child: Text(
+                                      DateFormat(
+                                        'MMMM yyyy',
+                                        'pt_BR',
+                                      ).format(widget.month),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Próximo mês',
+                                    icon: const Icon(Icons.chevron_right),
+                                    onPressed: () => widget.onMove(1),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Switch(
+                                    value:
+                                        Theme.of(context).brightness ==
+                                        Brightness.dark,
+                                    onChanged: (_) =>
+                                        AppPreferences.setThemeMode(
+                                          Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? ThemeMode.light
+                                              : ThemeMode.dark,
+                                        ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  const Text('Modo escuro'),
+                                ],
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(0, 44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
-                                ),
-                              ),
-                              onPressed: () => widget.onRegister('expense'),
-                              icon: const Icon(Icons.add),
-                              label: const Text('Nova despesa'),
-                            ),
-                            OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
-                                ),
-                              ),
-                              onPressed: () => widget.onRegister('income'),
-                              icon: const Icon(Icons.add),
-                              label: const Text('Nova receita'),
-                            ),
-                            TextButton.icon(
-                              onPressed: widget.onTransfer,
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 10,
-                                ),
-                              ),
-                              icon: const Icon(Icons.swap_horiz_rounded),
-                              label: const Text('Transferência'),
-                            ),
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 10,
-                                ),
-                              ),
-                              onPressed: widget.onReports,
-                              icon: const Icon(Icons.bar_chart_rounded),
-                              label: const Text('Relatórios'),
-                            ),
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 10,
-                                ),
-                              ),
-                              onPressed: widget.widget.onOpenLimits,
-                              icon: const Icon(Icons.tune),
-                              label: const Text('Limites'),
-                            ),
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 10,
-                                ),
-                              ),
-                              onPressed: widget.onManageCategories,
-                              icon: const Icon(Icons.category_outlined),
-                              label: const Text('Categorias'),
-                            ),
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 10,
-                                ),
-                              ),
-                              onPressed: widget.onImport,
-                              icon: const Icon(Icons.file_upload_outlined),
-                              label: const Text('Importar extrato'),
-                            ),
-                          ],
-                        ),
                         const SizedBox(height: 20),
                         _monthSummary(),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 20),
                         LayoutBuilder(
                           builder: (context, constraints) {
                             final columns = constraints.maxWidth >= 680 ? 2 : 1;
                             final width =
-                                (constraints.maxWidth - (columns - 1) * 12) /
+                                (constraints.maxWidth - (columns - 1) * 20) /
                                 columns;
                             return Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
+                              spacing: 20,
+                              runSpacing: 20,
                               children: [
                                 for (final panel in [
                                   _accounts(),

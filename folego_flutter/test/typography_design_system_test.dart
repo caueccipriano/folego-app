@@ -16,11 +16,11 @@ void main() {
           primaryText: tokens.textoPrincipal,
           secondaryText: tokens.textoSecundario,
         );
-        expect(textTheme.displayLarge?.fontFamily, 'Unbounded');
-        expect(textTheme.headlineLarge?.fontFamily, 'Unbounded');
-        expect(textTheme.titleLarge?.fontFamily, 'Manrope');
-        expect(textTheme.titleMedium?.fontFamily, 'Manrope');
-        expect(textTheme.bodyMedium?.fontFamily, 'Manrope');
+        expect(textTheme.displayLarge?.fontFamily, 'Inter');
+        expect(textTheme.headlineLarge?.fontFamily, 'Inter');
+        expect(textTheme.titleLarge?.fontFamily, 'Inter');
+        expect(textTheme.titleMedium?.fontFamily, 'Inter');
+        expect(textTheme.bodyMedium?.fontFamily, 'Inter');
         expect(textTheme.labelMedium?.fontSize, 12);
         expect(textTheme.bodySmall?.color, tokens.textoSecundario);
       }
@@ -41,7 +41,7 @@ void main() {
         );
         final title = AppTypography.cardTitle(context);
         final editorial = AppTypography.section(context);
-        expect(compact.fontFamily, 'Manrope');
+        expect(compact.fontFamily, 'Inter');
         expect(compact.fontSize, 13);
         expect(compact.fontWeight, FontWeight.w700);
         expect(card.fontWeight, FontWeight.w800);
@@ -53,9 +53,9 @@ void main() {
         expect(hero.color, const Color(0xFFB9C255));
         expect(hero.fontFeatures, contains(const FontFeature.tabularFigures()));
         expect(hero.fontFeatures, contains(const FontFeature.liningFigures()));
-        expect(title.fontFamily, 'Manrope');
+        expect(title.fontFamily, 'Inter');
         expect(title.fontWeight, FontWeight.w700);
-        expect(editorial.fontFamily, 'Unbounded');
+        expect(editorial.fontFamily, 'Inter');
         return const SizedBox();
       }),
     ));

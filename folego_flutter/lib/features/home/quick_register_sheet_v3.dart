@@ -1318,9 +1318,11 @@ class _QuickRegisterSheetState extends State<QuickRegisterSheet> {
   Widget _tagPicker() => FutureBuilder<List<CategoryTag>>(
     future: _manualTags ??= widget.repository.listCategoryTags(widget.space.id),
     builder: (context, snapshot) {
-      if (snapshot.hasError) return TextButton(onPressed: () => setState(() {
-        _manualTags = widget.repository.listCategoryTags(widget.space.id);
-      }), child: const Text('Não carregou as tags. Tentar novamente'));
+      if (snapshot.hasError) {
+        return TextButton(onPressed: () => setState(() {
+          _manualTags = widget.repository.listCategoryTags(widget.space.id);
+        }), child: const Text('Não carregou as tags. Tentar novamente'));
+      }
       final tags = snapshot.data?.where((tag) => tag.type == 'tag').toList() ?? [];
       if (tags.isEmpty) return const SizedBox.shrink();
       return Padding(padding: const EdgeInsets.only(top: 10),

@@ -34,9 +34,9 @@ void main() {
   test('Dock tem abas diárias e área Mais igualmente clicável', () {
     final nav = File('lib/shared/widgets/liquid_glass_navigation_bar.dart')
       .readAsStringSync();
-    expect(nav, contains("label: 'hoje'"));
-    expect(nav, contains("label: 'movimentos'"));
-    expect(nav, contains("label: 'futuro'"));
+    expect(nav, contains("label: manualLabels ? 'início' : 'hoje'"));
+    expect(nav, contains("label: manualLabels ? 'lançamentos' : 'movimentos'"));
+    expect(nav, contains("label: manualLabels ? 'agenda' : 'futuro'"));
     expect(nav, contains("ValueKey('mobile-tools-button')"));
     expect(nav, contains("Text('mais'"));
     expect(nav, contains('selected: selectedIndex >= 3'));

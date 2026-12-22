@@ -39,9 +39,9 @@ class FolegoColorTokens extends ThemeExtension<FolegoColorTokens> {
   static const catalog = <FolegoPalette>[
     // Inspirada na clareza e na organização dos apps financeiros nativos.
     // Cores e identidade próprias do Fôlego; nenhuma reprodução de assets.
-    FolegoPalette('fluxo', 'Fluxo', Color(0xFF087E75),
-        Color(0xFF1D9D8F), Color(0xFFF5F6F8), Color(0xFF0E171C),
-        description: 'Verde-petróleo + neutros · minimalista'),
+    FolegoPalette('fluxo', 'Fluxo', Color(0xFF0C8C3A),
+        Color(0xFF129E3F), Color(0xFFF2F4EF), Color(0xFF121713),
+        description: 'Verde + neutros naturais'),
     FolegoPalette('folego', 'Fôlego', Color(0xFF6C3CE9),
         Color(0xFFC6F135), Color(0xFFF5F1E8), Color(0xFF101014),
         description: 'Roxo + lima · original'),
@@ -130,15 +130,15 @@ class FolegoColorTokens extends ThemeExtension<FolegoColorTokens> {
   static const _colorways = <String, List<FolegoColorWay>>{
     'fluxo': [
       FolegoColorWay(
-        brand: Color(0xFF087E75), background: Color(0xFFF5F6F8),
-        surface: Color(0xFFFFFFFF), elevated: Color(0xFFEDF1F3),
-        foreground: Color(0xFF1C2630), muted: Color(0xFF586774),
-        border: Color(0xFFE2E8EB), hero: Color(0xFF076A62)),
+        brand: Color(0xFF0C8C3A), background: Color(0xFFF2F4EF),
+        surface: Color(0xFFFEFDF9), elevated: Color(0xFFEEF1EB),
+        foreground: Color(0xFF1A1C19), muted: Color(0xFF666B64),
+        border: Color(0xFFE3E6DF), hero: Color(0xFF087633)),
       FolegoColorWay(
-        brand: Color(0xFF68D2C4), background: Color(0xFF0E171C),
-        surface: Color(0xFF1B272D), elevated: Color(0xFF28373F),
-        foreground: Color(0xFFF2F7F7), muted: Color(0xFFC1D0D3),
-        border: Color(0xFF394950), hero: Color(0xFF14584F)),
+        brand: Color(0xFF73D994), background: Color(0xFF121713),
+        surface: Color(0xFF1E241F), elevated: Color(0xFF2A322B),
+        foreground: Color(0xFFF4F6F1), muted: Color(0xFFC0C9BF),
+        border: Color(0xFF364037), hero: Color(0xFF186D35)),
     ],
     'folego': [
       FolegoColorWay(brand: Color(0xFF6C3CE9), background: Color(0xFFF5F1E8),

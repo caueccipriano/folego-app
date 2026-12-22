@@ -73,11 +73,11 @@ void main() {
     expect(find.textContaining('240,00'), findsOneWidget);
     final amount = tester.widget<Text>(find.byKey(
       const ValueKey('home-mobile-next-bill-amount')));
-    expect(amount.style!.fontFamily, 'Manrope');
+    expect(amount.style!.fontFamily, 'Inter');
     expect(amount.style!.fontSize, greaterThanOrEqualTo(17));
     expect(amount.style!.fontFeatures, isNotEmpty);
     final title = tester.widget<Text>(find.text('orçamento flexível'));
-    expect(title.style!.fontFamily, 'Manrope');
+    expect(title.style!.fontFamily, 'Inter');
     expect(title.style!.fontSize, greaterThanOrEqualTo(13));
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const ValueKey('home-mobile-budget')));

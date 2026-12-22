@@ -78,8 +78,8 @@ void main() {
         MaterialApp(
           home: Builder(
             builder: (context) {
-              expect(AppTypography.section(context).fontFamily, 'Unbounded');
-              expect(AppTypography.money(context).fontFamily, 'Manrope');
+              expect(AppTypography.section(context).fontFamily, 'Inter');
+              expect(AppTypography.money(context).fontFamily, 'Inter');
               return const SizedBox();
             },
           ),

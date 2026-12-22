@@ -21,7 +21,7 @@ class ResponsiveNavigationShell extends StatelessWidget {
     this.onOpenTools,
     this.lazyMount = false,
     this.manualMenu,
-  }) : assert(pages.length == 5);
+  }) : assert(pages.length >= 5);
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -341,36 +341,50 @@ class _ManualFinanceSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = FolegoColorTokens.of(context);
     return SizedBox(
-      width: compact ? 218 : 252,
+      width: compact ? 226 : 300,
       child: SafeArea(
         right: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+          padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
           child: Material(
             key: const ValueKey('desktop-sidebar'),
             color: color.superficie,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: color.borda),
+              borderRadius: BorderRadius.circular(28),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 16, 18),
-                  child: Text(
-                    'fôlego',
-                    style: AppTypography.display(
-                      context,
-                      fontSize: 26,
-                      color: color.textoPrincipal,
-                    ),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 16, 20),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.donut_large_rounded,
+                        color: color.marca,
+                        size: 29,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'fôlego',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 25,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -1,
+                            color: color.textoPrincipal,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const Divider(height: 1),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
                     children: [
                       for (final item in items) ...[
                         if (item.sectionStart)
@@ -383,15 +397,18 @@ class _ManualFinanceSidebar extends StatelessWidget {
                           selected: item.selected,
                           label: item.label,
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(14),
                             onTap: item.onTap,
                             child: Container(
                               constraints: const BoxConstraints(minHeight: 44),
                               decoration: BoxDecoration(
                                 color: item.selected
-                                    ? color.marca.withValues(alpha: .11)
+                                    ? (Theme.of(context).brightness ==
+                                              Brightness.light
+                                          ? const Color(0xFFD9FBE6)
+                                          : color.marca.withValues(alpha: .16))
                                     : AppColors.transparent,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(14),
                               ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -401,7 +418,7 @@ class _ManualFinanceSidebar extends StatelessWidget {
                                 children: [
                                   Icon(
                                     item.icon,
-                                    size: 21,
+                                    size: 20,
                                     color: item.selected
                                         ? color.marca
                                         : color.textoSecundario,
@@ -412,9 +429,10 @@ class _ManualFinanceSidebar extends StatelessWidget {
                                       item.label,
                                       style: TextStyle(
                                         color: color.textoPrincipal,
+                                        fontFamily: 'Inter',
                                         fontSize: 14,
                                         fontWeight: item.selected
-                                            ? FontWeight.w700
+                                            ? FontWeight.w600
                                             : FontWeight.w500,
                                       ),
                                     ),
@@ -431,7 +449,7 @@ class _ManualFinanceSidebar extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
                   child: Text(
-                    'controle manual',
+                    'Minhas finanças',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: color.textoSecundario,
                       letterSpacing: .4,

@@ -15,39 +15,42 @@ import '../../data/repositories/folego_repository_categories.dart';
 import '../../shared/widgets/category_icon_badge.dart';
 import '../../shared/widgets/signature_section_intro.dart';
 
-typedef CategoryManagementLoader = Future<List<CategoryItem>> Function(
-  String spaceId,
-);
-typedef CategoryManagementCreator = Future<String> Function({
-  required String spaceId,
-  required String name,
-  required String kind,
-  required String? parentId,
-  required bool essential,
-  required String colorHex,
-  required String iconKey,
-  required List<String> searchAliases,
-});
-typedef CategoryManagementUpdater = Future<void> Function({
-  required String spaceId,
-  required String categoryId,
-  required String name,
-  required bool essential,
-  required String colorHex,
-  required String iconKey,
-  required List<String> searchAliases,
-});
-typedef CategoryManagementVisibility = Future<void> Function({
-  required String spaceId,
-  required String categoryId,
-  required bool active,
-});
+typedef CategoryManagementLoader =
+    Future<List<CategoryItem>> Function(String spaceId);
+typedef CategoryManagementCreator =
+    Future<String> Function({
+      required String spaceId,
+      required String name,
+      required String kind,
+      required String? parentId,
+      required bool essential,
+      required String colorHex,
+      required String iconKey,
+      required List<String> searchAliases,
+    });
+typedef CategoryManagementUpdater =
+    Future<void> Function({
+      required String spaceId,
+      required String categoryId,
+      required String name,
+      required bool essential,
+      required String colorHex,
+      required String iconKey,
+      required List<String> searchAliases,
+    });
+typedef CategoryManagementVisibility =
+    Future<void> Function({
+      required String spaceId,
+      required String categoryId,
+      required bool active,
+    });
 
 class CategoryManagementScreen extends StatefulWidget {
   const CategoryManagementScreen({
     super.key,
     required this.repository,
     required this.spaceId,
+    this.embedded = false,
     this.initialKind = 'expense',
     this.returnCreated = false,
     this.loadOverride,
@@ -58,6 +61,7 @@ class CategoryManagementScreen extends StatefulWidget {
 
   final FolegoRepository repository;
   final String spaceId;
+  final bool embedded;
   final String initialKind;
   final bool returnCreated;
 
@@ -244,9 +248,9 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
       await _load(silent: true);
       _invalidateCategoryConsumers();
       final created = _categories.cast<CategoryItem?>().firstWhere(
-            (item) => item?.id == id,
-            orElse: () => null,
-          );
+        (item) => item?.id == id,
+        orElse: () => null,
+      );
       _message(subcategory ? 'subcategoria criada' : 'categoria criada');
       if (widget.returnCreated && created != null && mounted) {
         Navigator.of(context).pop(created);
@@ -359,6 +363,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     return Scaffold(
       backgroundColor: AppColors.background(brightness),
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.embedded,
         title: Text(
           'categorias',
           style: AppTypography.display(
@@ -386,7 +391,10 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
             const SizedBox(height: 12),
             Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 14),
-            FilledButton(onPressed: _load, child: const Text('tentar novamente')),
+            FilledButton(
+              onPressed: _load,
+              child: const Text('tentar novamente'),
+            ),
           ],
         ),
       );
@@ -405,7 +413,9 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     return RefreshIndicator(
       onRefresh: () => _load(silent: true),
       child: ListView(
-        key: ValueKey(desktop ? 'categories-desktop-layout' : 'categories-mobile-layout'),
+        key: ValueKey(
+          desktop ? 'categories-desktop-layout' : 'categories-mobile-layout',
+        ),
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(0, 22, 0, 100),
         children: [
@@ -442,14 +452,18 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                 const SizedBox(width: 16),
                 OutlinedButton.icon(
                   key: const ValueKey('new-subcategory-button'),
-                  onPressed: _mutating ? null : () => _createCategory(subcategory: true),
+                  onPressed: _mutating
+                      ? null
+                      : () => _createCategory(subcategory: true),
                   icon: const Icon(AppIcons.add, size: 17),
                   label: const Text('subcategoria'),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   key: const ValueKey('new-category-button'),
-                  onPressed: _mutating ? null : () => _createCategory(subcategory: false),
+                  onPressed: _mutating
+                      ? null
+                      : () => _createCategory(subcategory: false),
                   icon: const Icon(AppIcons.add, size: 17),
                   label: const Text('categoria'),
                 ),
@@ -475,13 +489,17 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                 ActionChip(
                   avatar: const Icon(AppIcons.add, size: 16),
                   label: const Text('nova categoria'),
-                  onPressed: _mutating ? null : () => _createCategory(subcategory: false),
+                  onPressed: _mutating
+                      ? null
+                      : () => _createCategory(subcategory: false),
                 ),
               if (!desktop)
                 ActionChip(
                   avatar: const Icon(AppIcons.add, size: 16),
                   label: const Text('nova subcategoria'),
-                  onPressed: _mutating ? null : () => _createCategory(subcategory: true),
+                  onPressed: _mutating
+                      ? null
+                      : () => _createCategory(subcategory: true),
                 ),
             ],
           ),
@@ -709,7 +727,9 @@ class _EmptyCategories extends StatelessWidget {
           const Icon(AppIcons.categoryUnclassified, size: 34),
           const SizedBox(height: 10),
           Text(
-            kind == 'income' ? 'nenhuma categoria de receita' : 'nenhuma categoria de gasto',
+            kind == 'income'
+                ? 'nenhuma categoria de receita'
+                : 'nenhuma categoria de gasto',
             style: AppTypography.section(context, fontSize: 16),
           ),
         ],
@@ -739,7 +759,13 @@ class _CategoryEditor extends StatefulWidget {
 
 class _CategoryEditorState extends State<_CategoryEditor> {
   static const _colors = <String>[
-    '#8C8CA8', '#2145FF', '#934BFF', '#00BFD1', '#FF8738', '#F451B6', '#75A83B',
+    '#8C8CA8',
+    '#2145FF',
+    '#934BFF',
+    '#00BFD1',
+    '#FF8738',
+    '#F451B6',
+    '#75A83B',
   ];
 
   late final TextEditingController _name;
@@ -757,7 +783,8 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     _aliases = TextEditingController(
       text: widget.current?.searchAliases.join(', ') ?? '',
     );
-    _parentId = widget.current?.parentId ??
+    _parentId =
+        widget.current?.parentId ??
         (widget.requireParent && widget.parents.isNotEmpty
             ? widget.parents.first.id
             : null);
@@ -766,8 +793,8 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     _iconKey = CategoryIconCatalog.isSupportedKey(widget.current?.iconKey)
         ? widget.current!.iconKey!
         : widget.kind == 'income'
-            ? 'income'
-            : 'other';
+        ? 'income'
+        : 'other';
   }
 
   @override
@@ -834,7 +861,10 @@ class _CategoryEditorState extends State<_CategoryEditor> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(widget.title, style: AppTypography.section(context, fontSize: 20)),
+                    child: Text(
+                      widget.title,
+                      style: AppTypography.section(context, fontSize: 20),
+                    ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
@@ -852,7 +882,9 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                   children: [
                     InputDecorator(
                       decoration: const InputDecoration(labelText: 'tipo'),
-                      child: Text(widget.kind == 'income' ? 'receita' : 'gasto'),
+                      child: Text(
+                        widget.kind == 'income' ? 'receita' : 'gasto',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -865,10 +897,15 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                       DropdownButtonFormField<String>(
                         initialValue: _parentId,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'categoria principal'),
+                        decoration: const InputDecoration(
+                          labelText: 'categoria principal',
+                        ),
                         items: [
                           for (final parent in widget.parents)
-                            DropdownMenuItem(value: parent.id, child: Text(parent.name)),
+                            DropdownMenuItem(
+                              value: parent.id,
+                              child: Text(parent.name),
+                            ),
                         ],
                         onChanged: (value) => setState(() => _parentId = value),
                       ),
@@ -897,13 +934,23 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('necessidade por padrão'),
-                        subtitle: const Text('mantém a classificação usada pelo planejamento atual'),
+                        subtitle: const Text(
+                          'mantém a classificação usada pelo planejamento atual',
+                        ),
                         value: _essential,
-                        onChanged: (value) => setState(() => _essential = value),
+                        onChanged: (value) =>
+                            setState(() => _essential = value),
                       ),
                     ],
                     const SizedBox(height: 12),
-                    Text('cor', style: AppTypography.label(context, fontSize: 11, color: secondary)),
+                    Text(
+                      'cor',
+                      style: AppTypography.label(
+                        context,
+                        fontSize: 11,
+                        color: secondary,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -913,7 +960,9 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                           ChoiceChip(
                             label: Text(hex),
                             selected: _colorHex == hex,
-                            avatar: CircleAvatar(backgroundColor: _hexColor(hex)),
+                            avatar: CircleAvatar(
+                              backgroundColor: _hexColor(hex),
+                            ),
                             onSelected: (_) => setState(() => _colorHex = hex),
                           ),
                       ],
@@ -933,7 +982,9 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                     FilledButton(
                       key: const ValueKey('save-category-button'),
                       onPressed: _submit,
-                      child: Text(widget.current == null ? 'criar' : 'salvar alterações'),
+                      child: Text(
+                        widget.current == null ? 'criar' : 'salvar alterações',
+                      ),
                     ),
                   ],
                 ),
@@ -969,7 +1020,11 @@ class _CategoryIconPickerState extends State<CategoryIconPicker> {
     final brightness = Theme.of(context).brightness;
     final choices = CategoryIconCatalog.search(_query);
     final width = MediaQuery.sizeOf(context).width;
-    final columns = width >= 1024 ? 6 : width >= 600 ? 5 : 4;
+    final columns = width >= 1024
+        ? 6
+        : width >= 600
+        ? 5
+        : 4;
 
     return Dialog(
       child: ConstrainedBox(
@@ -979,7 +1034,10 @@ class _CategoryIconPickerState extends State<CategoryIconPicker> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('escolha um ícone', style: AppTypography.section(context, fontSize: 20)),
+              Text(
+                'escolha um ícone',
+                style: AppTypography.section(context, fontSize: 20),
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: _search,
@@ -1011,7 +1069,9 @@ class _CategoryIconPickerState extends State<CategoryIconPicker> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                         side: BorderSide(
-                          color: selected ? accent : AppColors.border(brightness),
+                          color: selected
+                              ? accent
+                              : AppColors.border(brightness),
                         ),
                       ),
                       child: InkWell(
@@ -1023,14 +1083,21 @@ class _CategoryIconPickerState extends State<CategoryIconPicker> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(choice.icon, size: 24, color: selected ? accent : null),
+                              Icon(
+                                choice.icon,
+                                size: 24,
+                                color: selected ? accent : null,
+                              ),
                               const SizedBox(height: 7),
                               Text(
                                 choice.label,
                                 textAlign: TextAlign.center,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.label(context, fontSize: 9),
+                                style: AppTypography.label(
+                                  context,
+                                  fontSize: 9,
+                                ),
                               ),
                             ],
                           ),

@@ -494,8 +494,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await widget.client.auth.updateUser(UserAttributes(password: result));
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('senha atualizada')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('senha atualizada')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -583,8 +584,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // O usuário já pode ter sido removido do Auth.
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('conta apagada')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('conta apagada')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -670,7 +672,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: Theme.of(context).colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(AppRadii.card),
               border: Border.all(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: .2)),
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: .2),
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -687,9 +692,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text(
                         'premium vitalício ativado',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onPrimaryContainer,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimaryContainer,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -698,9 +703,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         'obrigado por fazer parte dos primeiros usuários do Fôlego! '
                         'seu acesso Premium é uma cortesia permanente, sem mensalidade.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onPrimaryContainer,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onPrimaryContainer,
                         ),
                       ),
                     ],
@@ -728,25 +733,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               enabled: !_accountActionRunning && !_deletingAccount,
               onTap: _changePassword,
             ),
-            if (!widget.manualOnly) _SettingsRow(
-              icon: AppIcons.categoryUnclassified,
-              title: 'organização',
-              subtitle: 'categorias e marcadores em um só lugar',
-              onTap: _openFinancialOrganization,
-            ),
+            if (!widget.manualOnly)
+              _SettingsRow(
+                icon: AppIcons.categoryUnclassified,
+                title: 'organização',
+                subtitle: 'categorias e marcadores em um só lugar',
+                onTap: _openFinancialOrganization,
+              ),
             _SettingsRow(
               icon: Icons.help_outline_rounded,
               title: 'ajuda e perguntas frequentes',
               subtitle: 'entenda gastos, faturas, parcelas e importações',
               onTap: _openHelpCenter,
             ),
-            if (!widget.manualOnly) _SettingsRow(
-              icon: Icons.forum_outlined,
-              title: 'enviar sugestão',
-              subtitle:
-                  'ajude a melhorar o Fôlego sem compartilhar seus saldos',
-              onTap: _openFolegoFeedback,
-            ),
+            if (!widget.manualOnly)
+              _SettingsRow(
+                icon: Icons.forum_outlined,
+                title: 'enviar sugestão',
+                subtitle:
+                    'ajude a melhorar o Fôlego sem compartilhar seus saldos',
+                onTap: _openFolegoFeedback,
+              ),
             if (_isFolegoAdmin && !widget.manualOnly)
               _SettingsRow(
                 icon: Icons.admin_panel_settings_outlined,
@@ -762,7 +769,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _preferencesSection() => _ProfileSection(
     title: 'preferências',
-    subtitle: widget.manualOnly ? 'aparência e notificações' : 'aparência, notificações e automações',
+    subtitle: widget.manualOnly
+        ? 'aparência e notificações'
+        : 'aparência, notificações e automações',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -771,21 +780,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _SettingsRow(
               icon: AppIcons.systemTheme,
               title: 'tema do app',
-              subtitle: 'paletas, prévia e modo claro ou escuro',
-              onTap: _openAppTheme,
+              subtitle: widget.manualOnly
+                  ? 'modo claro ou escuro'
+                  : 'paletas, prévia e modo claro ou escuro',
+              onTap: widget.manualOnly
+                  ? () => AppPreferences.setThemeMode(
+                      Theme.of(context).brightness == Brightness.dark
+                          ? ThemeMode.light
+                          : ThemeMode.dark,
+                    )
+                  : _openAppTheme,
             ),
             _SettingsRow(
               icon: AppIcons.notifications,
               title: 'notificações',
-              subtitle: 'faturas, dívidas, recorrências, assinaturas e entradas previstas',
+              subtitle:
+                  'faturas, dívidas, recorrências, assinaturas e entradas previstas',
               onTap: _openNotificationSettings,
             ),
-            if (!widget.manualOnly) _SettingsRow(
-              icon: AppIcons.recurring,
-              title: 'automações',
-              subtitle: 'quando algo parecido aparecer, sugerir ou preparar a classificação',
-              onTap: _openAutomationRules,
-            ),
+            if (!widget.manualOnly)
+              _SettingsRow(
+                icon: AppIcons.recurring,
+                title: 'automações',
+                subtitle:
+                    'quando algo parecido aparecer, sugerir ou preparar a classificação',
+                onTap: _openAutomationRules,
+              ),
           ],
         ),
       ],
@@ -839,12 +859,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         _SettingsCard(
           children: [
-            if (!widget.manualOnly) _SettingsRow(
-              icon: Icons.fact_check_outlined,
-              title: 'revisar lançamentos',
-              subtitle: 'conferir categorias e pendências dos seus gastos',
-              onTap: _openFinancialReview,
-            ),
+            if (!widget.manualOnly)
+              _SettingsRow(
+                icon: Icons.fact_check_outlined,
+                title: 'revisar lançamentos',
+                subtitle: 'conferir categorias e pendências dos seus gastos',
+                onTap: _openFinancialReview,
+              ),
             Builder(
               builder: (exportContext) => _SettingsRow(
                 icon: AppIcons.exportData,
@@ -869,13 +890,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        if (!widget.manualOnly) SheetSyncStatusCard(
-          key: ValueKey('sheet-sync-${widget.spaceId}'),
-          spaceId: widget.spaceId,
-          loadStatus: widget.repository.getSheetSyncStatus,
-          onOpenAudit: _openSheetAudit,
-          hideWhenUnconfigured: true,
-        ),
+        if (!widget.manualOnly)
+          SheetSyncStatusCard(
+            key: ValueKey('sheet-sync-${widget.spaceId}'),
+            spaceId: widget.spaceId,
+            loadStatus: widget.repository.getSheetSyncStatus,
+            onOpenAudit: _openSheetAudit,
+            hideWhenUnconfigured: true,
+          ),
         const SizedBox(height: 10),
         _AboutCard(
           versionInfo: _versionInfo,
@@ -915,8 +937,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.expenseText(Theme.of(context).brightness)
-                  .withValues(alpha: .10),
+              color: AppColors.expenseText(
+                Theme.of(context).brightness,
+              ).withValues(alpha: .10),
               borderRadius: BorderRadius.circular(AppRadii.control),
             ),
             child: Icon(

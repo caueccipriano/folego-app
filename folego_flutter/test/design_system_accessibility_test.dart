@@ -40,14 +40,14 @@ void main() {
     final base = ThemeData.light().textTheme;
     final theme = AppTypography.textTheme(base,
         primaryText: Colors.black, secondaryText: Colors.black);
-    expect(theme.displayLarge!.fontFamily, 'Unbounded');
-    expect(theme.headlineMedium!.fontFamily, 'Unbounded');
-    expect(theme.titleLarge!.fontFamily, 'Manrope');
-    expect(theme.bodyMedium!.fontFamily, 'Manrope');
-    expect(theme.labelMedium!.fontFamily, 'Manrope');
+    expect(theme.displayLarge!.fontFamily, 'Inter');
+    expect(theme.headlineMedium!.fontFamily, 'Inter');
+    expect(theme.titleLarge!.fontFamily, 'Inter');
+    expect(theme.bodyMedium!.fontFamily, 'Inter');
+    expect(theme.labelMedium!.fontFamily, 'Inter');
   });
 
-  testWidgets('amount typography is Manrope with tabular figures', (tester) async {
+  testWidgets('amount typography is Inter with tabular figures', (tester) async {
     late TextStyle amount;
     late TextStyle card;
     await tester.pumpWidget(MaterialApp(
@@ -57,10 +57,10 @@ void main() {
         return const Text('estilos');
       })),
     ));
-    expect(amount.fontFamily, 'Manrope');
+    expect(amount.fontFamily, 'Inter');
     expect(amount.fontSize, 17);
     expect(amount.fontFeatures, isNotEmpty);
-    expect(card.fontFamily, 'Manrope');
+    expect(card.fontFamily, 'Inter');
     expect(card.fontWeight, FontWeight.w700);
   });
 
@@ -79,7 +79,7 @@ void main() {
         )),
       ));
       final title = tester.widget<Text>(find.text('contas e cartões'));
-      expect(title.style!.fontFamily, 'Manrope');
+      expect(title.style!.fontFamily, 'Inter');
       expect(title.style!.fontSize, 15);
       final caption = tester.widget<Text>(find.text('faturas e dívidas'));
       expect(caption.style!.fontSize, greaterThanOrEqualTo(12));

@@ -4,8 +4,8 @@ abstract final class AppTypography {
   // ---------------------------------------------------------------------------
   // DESIGN SYSTEM
   //
-  // Unbounded = personalidade e títulos principais.
-  // Manrope   = títulos de cards, valores, corpo, labels e navegação.
+  // Inter = tipografia de interface e títulos.
+  // Inter = títulos de cards, valores, corpo, labels e navegação.
   // ---------------------------------------------------------------------------
 
   static TextStyle _font(
@@ -41,7 +41,7 @@ abstract final class AppTypography {
     List<FontFeature>? fontFeatures,
     TextDecoration? decoration,
   }) => _font(
-    'Manrope',
+    'Inter',
     textStyle: textStyle,
     fontSize: fontSize,
     fontWeight: fontWeight,
@@ -60,7 +60,7 @@ abstract final class AppTypography {
     double? letterSpacing,
     Color? color,
   }) => _font(
-    'Unbounded',
+    'Inter',
     textStyle: textStyle,
     fontSize: fontSize,
     fontWeight: fontWeight,
@@ -75,7 +75,7 @@ abstract final class AppTypography {
     required Color secondaryText,
   }) {
     final manrope = base
-        .apply(fontFamily: 'Manrope')
+        .apply(fontFamily: 'Inter')
         .apply(bodyColor: primaryText, displayColor: primaryText);
 
     return manrope.copyWith(
@@ -224,7 +224,7 @@ abstract final class AppTypography {
     );
   }
 
-  /// Titles inside cards use Manrope; keep Unbounded for page/editorial
+  /// Titles inside cards and editorial pages use Inter
   /// headings. This prevents display lettering from overpowering compact cards.
   static TextStyle cardTitle(
     BuildContext context, {

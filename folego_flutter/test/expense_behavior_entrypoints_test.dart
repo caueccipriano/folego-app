@@ -32,7 +32,7 @@ void main() {
     );
   });
 
-  test('transactions and detail screens have reachable fixed-variable actions', () {
+  test('legacy fixed-variable actions are gated off in manual mode', () {
     final transactions =
         File('lib/features/transactions/transactions_screen.dart')
             .readAsStringSync();
@@ -42,7 +42,8 @@ void main() {
     final detail =
         File('lib/features/transactions/transaction_detail_sheet_v2.dart')
             .readAsStringSync();
-    expect(transactions, contains('onSpendingBehaviorRequested: _openExpenseBehaviors'));
+    expect(transactions, contains('onSpendingBehaviorRequested: widget.manualOnly ? null : _openExpenseBehaviors'));
+    expect(header, contains('if (widget.onSpendingBehaviorRequested != null)'));
     expect(header, contains('transactions-spending-behavior-entry'));
     expect(detail, contains('transaction-edit-spending-behavior'));
     expect(detail, contains('setSpendingBehavior('));

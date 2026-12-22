@@ -5,12 +5,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_color_tokens.dart';
 import '../../l10n/locale_controller.dart';
 
-enum AppLanguagePreference {
-  system,
-  portugueseBrazil,
-  english,
-  spanish,
-}
+enum AppLanguagePreference { system, portugueseBrazil, english, spanish }
 
 /// Idiomas expostos como completos no produto.
 ///
@@ -38,7 +33,7 @@ abstract interface class AppPreferenceStore {
 
 final class SharedPreferencesPreferenceStore implements AppPreferenceStore {
   SharedPreferencesPreferenceStore({SharedPreferencesAsync? preferences})
-      : _preferences = preferences ?? SharedPreferencesAsync();
+    : _preferences = preferences ?? SharedPreferencesAsync();
 
   final SharedPreferencesAsync _preferences;
 
@@ -84,10 +79,7 @@ final class AppPreferenceRepository {
 
   Future<void> saveLanguagePreference(AppLanguagePreference preference) {
     final normalized = normalizeLanguagePreference(preference);
-    return _store.setString(
-      languageKey,
-      languagePreferenceValue(normalized),
-    );
+    return _store.setString(languageKey, languagePreferenceValue(normalized));
   }
 
   Future<bool> loadFirstRunIntroSeen() async {
@@ -177,11 +169,12 @@ abstract final class AppPreferences {
 
   static final ValueNotifier<AppLanguagePreference> languagePreference =
       ValueNotifier<AppLanguagePreference>(AppLanguagePreference.system);
-  static final ValueNotifier<bool> firstRunIntroSeen = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> firstRunIntroSeen = ValueNotifier<bool>(
+    false,
+  );
 
   static Future<void> initialize() async {
     var themeMode = ThemeMode.system;
-    var paletteId = 'fluxo';
     var language = AppLanguagePreference.system;
     var introSeen = false;
 
@@ -189,12 +182,6 @@ abstract final class AppPreferences {
       themeMode = await _repository.loadThemeMode();
     } catch (_) {
       themeMode = ThemeMode.system;
-    }
-
-    try {
-      paletteId = await _repository.loadPaletteId();
-    } catch (_) {
-      paletteId = 'fluxo';
     }
 
     try {
@@ -209,7 +196,7 @@ abstract final class AppPreferences {
       introSeen = false;
     }
 
-    AppThemeController.selectPalette(paletteId);
+    AppThemeController.selectPalette('fluxo');
     _applyTheme(themeMode);
     _applyLanguage(language);
     firstRunIntroSeen.value = introSeen;
