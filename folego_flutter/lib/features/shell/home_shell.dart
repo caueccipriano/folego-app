@@ -16,7 +16,11 @@ import '../../data/models/financial_space.dart';
 import '../../data/repositories/folego_repository.dart';
 import '../../data/repositories/folego_repository_notifications.dart';
 import '../../shared/widgets/responsive_navigation_shell.dart';
-import '../home/home_screen.dart';
+import '../home/manual_overview_screen.dart';
+import '../home/upcoming_events_screen.dart';
+import '../home/financial_analytics_screen.dart';
+import '../profile/category_management_screen.dart';
+import '../profile/financial_organization_screen.dart';
 import 'more_tools_sheet.dart';
 import 'financial_ai_screen.dart';
 import '../goals/goals_screen.dart';
@@ -36,7 +40,8 @@ int homeIndexForPushRoute(String? route) {
   }
   if (route.startsWith('/transactions')) return 1;
   if (route.startsWith('/plan')) return 2;
-  if (pushWalletDebtId(route) != null || pushWalletInvoiceTarget(route) != null) return 3;
+  if (pushWalletDebtId(route) != null || pushWalletInvoiceTarget(route) != null)
+    return 3;
   if (route.startsWith('/wallet')) return 3;
   if (route.startsWith('/profile')) return 4;
   return 0;
@@ -85,10 +90,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       loadPreferences: widget.repository.getNotificationPreferences,
       loadUpcoming: (spaceId, preferences, horizonDays) =>
           widget.repository.getNotificationUpcomingEvents(
-        spaceId,
-        preferences: preferences,
-        horizonDays: horizonDays,
-      ),
+            spaceId,
+            preferences: preferences,
+            horizonDays: horizonDays,
+          ),
     );
     _notificationRuntime = NotificationRuntimeController(_notificationService);
     _notificationRealtimeBinding = _realtimeCoordinator.bind(
@@ -172,6 +177,111 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _openManualDestination(Widget screen) async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) _realtimeCoordinator.invalidateAll();
+  }
+
+  List<ManualFinanceNavAction> _manualMenu() => [
+    ManualFinanceNavAction(
+      'Visão geral',
+      Icons.dashboard_outlined,
+      () => setState(() => _index = 0),
+      selected: _index == 0,
+    ),
+    ManualFinanceNavAction(
+      'Lançamentos',
+      Icons.receipt_long_outlined,
+      () => setState(() => _index = 1),
+      selected: _index == 1,
+    ),
+    ManualFinanceNavAction(
+      'Agenda',
+      Icons.calendar_month_outlined,
+      () => unawaited(
+        _openManualDestination(
+          UpcomingEventsScreen(
+            repository: widget.repository,
+            spaceId: widget.space.id,
+          ),
+        ),
+      ),
+    ),
+    ManualFinanceNavAction(
+      'Relatórios',
+      Icons.bar_chart_outlined,
+      () => unawaited(
+        _openManualDestination(
+          FinancialAnalyticsScreen(
+            repository: widget.repository,
+            spaceId: widget.space.id,
+          ),
+        ),
+      ),
+    ),
+    ManualFinanceNavAction(
+      'Limite de gastos',
+      Icons.track_changes_outlined,
+      () => unawaited(_openFlexibleBudget()),
+    ),
+    ManualFinanceNavAction(
+      'Planejamento',
+      Icons.insights_outlined,
+      () => setState(() => _index = 2),
+      selected: _index == 2,
+    ),
+    ManualFinanceNavAction(
+      'Contas',
+      Icons.account_balance_outlined,
+      () => _openWalletSection(0),
+      sectionStart: true,
+      selected: _index == 3 && _walletSelectedSection == 0,
+    ),
+    ManualFinanceNavAction(
+      'Cartões',
+      Icons.credit_card_outlined,
+      () => _openWalletSection(1),
+      selected: _index == 3 && _walletSelectedSection == 1,
+    ),
+    ManualFinanceNavAction(
+      'Categorias',
+      Icons.category_outlined,
+      () => unawaited(
+        _openManualDestination(
+          CategoryManagementScreen(
+            repository: widget.repository,
+            spaceId: widget.space.id,
+          ),
+        ),
+      ),
+    ),
+    ManualFinanceNavAction(
+      'Tags',
+      Icons.label_outline,
+      () => unawaited(
+        _openManualDestination(
+          FinancialOrganizationScreen(
+            repository: widget.repository,
+            spaceId: widget.space.id,
+          ),
+        ),
+      ),
+    ),
+    ManualFinanceNavAction(
+      'Mais ferramentas',
+      Icons.apps_outlined,
+      () => unawaited(_openTools()),
+    ),
+    ManualFinanceNavAction(
+      'Configurações',
+      Icons.settings_outlined,
+      () => setState(() => _index = 4),
+      selected: _index == 4,
+    ),
+  ];
+
   /// Secondary destinations remain available without competing with the
   /// everyday Hoje / Movimentos / Futuro navigation.
   Future<void> _openTools() async {
@@ -254,7 +364,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       builder: (context, hidden, child) {
         final pushRoute = Uri.base.queryParameters['push_route'];
         final pages = [
-          HomeScreen(space: widget.space, repository: widget.repository),
+          ManualOverviewScreen(
+            space: widget.space,
+            repository: widget.repository,
+            onOpenWallet: _openWalletSection,
+            onOpenLimits: () => unawaited(_openFlexibleBudget()),
+          ),
           TransactionsScreen(
             repository: widget.repository,
             space: widget.space,
@@ -282,22 +397,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         return HomeWalletNavigationScope(
           onOpenSection: _openWalletSection,
           child: ProjectionNavigationScope(
-          onOpen: _openProjection,
-          child: FlexibleBudgetNavigationScope(
-            onOpen: () => unawaited(_openFlexibleBudget()),
-            child: ResponsiveNavigationShell(
-              // Heavy financial sections fetch data only when first opened.
-              // Visited sections remain mounted to preserve their state.
-              lazyMount: true,
-              selectedIndex: _index,
-              onDestinationSelected: (value) {
-                if (_index == value) return;
-                setState(() => _index = value);
-              },
-              pages: pages,
-              onOpenTools: () => unawaited(_openTools()),
+            onOpen: _openProjection,
+            child: FlexibleBudgetNavigationScope(
+              onOpen: () => unawaited(_openFlexibleBudget()),
+              child: ResponsiveNavigationShell(
+                // Heavy financial sections fetch data only when first opened.
+                // Visited sections remain mounted to preserve their state.
+                lazyMount: true,
+                manualMenu: _manualMenu(),
+                selectedIndex: _index,
+                onDestinationSelected: (value) {
+                  if (_index == value) return;
+                  setState(() => _index = value);
+                },
+                pages: pages,
+                onOpenTools: () => unawaited(_openTools()),
+              ),
             ),
-          ),
           ),
         );
       },

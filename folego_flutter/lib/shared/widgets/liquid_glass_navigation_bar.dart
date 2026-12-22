@@ -15,19 +15,21 @@ class LiquidGlassNavigationBar extends StatelessWidget {
     required this.selectedIndex,
     required this.onDestinationSelected,
     this.onOpenTools,
+    this.manualLabels = false,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final VoidCallback? onOpenTools;
+  final bool manualLabels;
 
   @override
   Widget build(BuildContext context) {
     // Three everyday destinations; advanced tasks live behind tools.
     final items = <_NavItem>[
-      _NavItem(icon: AppIcons.home, label: 'hoje'),
-      _NavItem(icon: AppIcons.transactions, label: 'movimentos'),
-      _NavItem(icon: AppIcons.plan, label: 'futuro'),
+      _NavItem(icon: AppIcons.home, label: manualLabels ? 'início' : 'hoje'),
+      _NavItem(icon: AppIcons.transactions, label: manualLabels ? 'lançamentos' : 'movimentos'),
+      _NavItem(icon: AppIcons.plan, label: manualLabels ? 'planejar' : 'futuro'),
     ];
 
     final tokens = FolegoColorTokens.of(context);

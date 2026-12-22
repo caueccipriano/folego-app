@@ -1182,6 +1182,33 @@ class FolegoRepository {
     return data as String;
   }
 
+  /// Transfer between two different non-benefit accounts without recording
+  /// revenue or expense. A caller-generated idempotency token guards retries.
+  Future<String> registerTransfer({
+    required String spaceId,
+    required String fromAccountId,
+    required String toAccountId,
+    required num amount,
+    required String description,
+    required DateTime occurredAt,
+    required String externalId,
+  }) async {
+    if (fromAccountId == toAccountId || !amount.isFinite || amount <= 0) {
+      throw ArgumentError('Informe duas contas diferentes e um valor positivo.');
+    }
+    final data = await _client.rpc('register_transfer', params: {
+      'p_space_id': spaceId,
+      'p_from_account_id': fromAccountId,
+      'p_to_account_id': toAccountId,
+      'p_amount': amount,
+      'p_description': description,
+      'p_occurred_at': occurredAt.toIso8601String(),
+      'p_source': 'manual',
+      'p_external_id': externalId,
+    });
+    return data as String;
+  }
+
   // ---------------------------------------------------------------------------
   // AUTENTICAÇÃO
   // ---------------------------------------------------------------------------
